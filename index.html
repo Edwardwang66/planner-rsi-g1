@@ -27,18 +27,25 @@
     --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); }
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+/* smooth scrolling starts after load (the script at the end), so a deep link jumps at once and the browser keeps its
+   target in place while the demos and figures above it fill in */
+html{scroll-padding-top:60px}
+html.smooth{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html.smooth{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--accent)}
 .wrap{max-width:1060px;margin:0 auto;padding:0 20px}
-nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav{position:sticky;top:0;z-index:10;background:var(--bg);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+@supports (background:color-mix(in srgb,red 50%,transparent)){nav{background:color-mix(in srgb,var(--bg) 88%,transparent)}}
 nav .wrap{display:flex;gap:18px;align-items:center;height:52px;overflow-x:auto;white-space:nowrap}
 nav a{color:var(--muted);text-decoration:none;font-size:14.5px}
 nav a:hover{color:var(--ink)}
 nav .brand{color:var(--ink);font-weight:650;margin-right:auto}
+@media (max-width:1000px){nav .brand{display:none} nav .wrap{gap:14px}}
 header{padding:64px 0 28px}
 .kicker{font-size:13.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:650}
-h1{font-size:clamp(30px,5vw,50px);line-height:1.12;margin:.35em 0 .3em;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.12;margin:.35em 0 .2em;letter-spacing:-.02em;text-wrap:balance}
+.subtitle{font-size:clamp(18px,2.3vw,22px);line-height:1.35;font-weight:600;margin:0 0 .7em;max-width:820px;text-wrap:balance}
 .lede{font-size:clamp(18px,2.2vw,21px);color:var(--muted);max-width:780px;text-wrap:pretty}
 .byline{margin-top:18px;color:var(--muted);font-size:15px}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
@@ -46,11 +53,15 @@ h1{font-size:clamp(30px,5vw,50px);line-height:1.12;margin:.35em 0 .3em;letter-sp
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .hero-figs{display:grid;grid-template-columns:.62fr 1.5fr 1.5fr;gap:12px;margin-top:34px;align-items:stretch}
 .hero-figs figure{margin:0}
+.hero-figs .zoom{height:100%}
 .hero-figs img{height:100%;object-fit:cover}
 figure{margin:22px 0 6px}
+.zoom{display:block}
+figure a.zoom:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
+figure img{height:auto}
 figure img,.hero-figs img{width:100%;display:block;background:#fff;border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow);cursor:zoom-in}
-figcaption{font-size:14.5px;color:var(--muted);margin-top:9px;max-width:820px}
-section{padding:44px 0;border-top:1px solid var(--line);scroll-margin-top:52px}
+figcaption,.figcap{font-size:14.5px;color:var(--muted);margin-top:9px;max-width:820px}
+section{padding:44px 0;border-top:1px solid var(--line)}
 h2{font-size:clamp(23px,3vw,30px);line-height:1.2;margin:0 0 .5em;letter-spacing:-.012em;text-wrap:balance}
 h3{font-size:19.5px;margin:2em 0 .3em;line-height:1.3;text-wrap:balance}
 p{max-width:800px;margin:.7em 0}
@@ -70,10 +81,17 @@ tr:last-child td{border-bottom:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .note{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px 18px;max-width:820px;margin:18px 0}
 .note p{margin:.3em 0}
+dl.terms{display:grid;grid-template-columns:minmax(150px,13em) 1fr;gap:8px 20px;max-width:900px;margin:12px 0 0}
+dl.terms dt{font-weight:650}
+dl.terms dd{margin:0}
 code{font:14.5px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;background:var(--chip);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
 pre{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;max-width:820px}
 pre code{background:none;padding:0}
+ol.refs{max-width:860px;padding-left:1.8em;font-size:15.5px}
+ol.refs li{margin:.5em 0}
+.aside{color:var(--muted);font-size:15px}
 footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px solid var(--line)}
+footer p{max-width:880px;margin:.5em 0}
 #lightbox{position:fixed;inset:0;background:rgba(10,12,16,.86);display:none;align-items:center;justify-content:center;z-index:50;padding:18px;cursor:zoom-out}
 #lightbox img{max-width:100%;max-height:100%;background:#fff;border-radius:8px}
 @media (max-width:820px){
@@ -81,71 +99,144 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px so
   .hero-figs{grid-template-columns:1fr 1fr} .hero-figs figure:first-child{display:none}
   header{padding-top:40px}
 }
+@media (max-width:620px){
+  dl.terms{grid-template-columns:1fr;gap:2px} dl.terms dd{margin-bottom:10px}
+}
 </style>
 <link rel="stylesheet" href="demos.css">
+<link rel="stylesheet" href="robot3d.css">
+<noscript><style>.demo{display:none}</style></noscript>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="brand" href="#top">Planner RSI · Unitree G1</a>
-  <a href="#demos">Try it</a><a href="#question">Question</a><a href="#designs">Designs</a><a href="#results">Results</a>
-  <a href="#why">Why no handoff</a><a href="#literature">Literature</a><a href="#next">Next</a><a href="#reproduce">Reproduce</a>
+  <a href="#question">Question</a><a href="#testbed">Testbed</a><a href="#demos">Try it</a><a href="#designs">Designs</a><a href="#results">Results</a>
+  <a href="#why">Why no handoff</a><a href="#limits">Limits</a><a href="#literature">Literature</a><a href="#reproduce">Code and data</a><a href="#references">References</a>
 </div></nav>
 
 <header id="top"><div class="wrap">
   <div class="kicker">Recursive self-improvement · humanoid navigation · negative result</div>
   <h1>Does a planner's improver improve itself?</h1>
-  <p class="lede">We built three designs in which an improver revises its own procedure for modifying a humanoid robot's planner, and tested each against a fixed first-generation improver given the same memory. None produced a recursive handoff. Two adaptations held up on fresh worlds, and we measured why recursion stays below detection in this system.</p>
-  <div class="byline">Edward Wang · UC San Diego · ECE 285, Fall 2026</div>
+  <p class="subtitle">Three designs for recursive self-improvement in humanoid navigation, and why no handoff was detectable</p>
+  <p class="lede">We built three designs in which an improver revises its own procedure for modifying a humanoid robot's planner. Each was held to one test: the planner built by the revised improver must beat the one built by a fixed first-generation improver given the same memory. None produced a recursive handoff. Two adaptations held up on fresh worlds, and we measured why, in the spaces and regimes we tested, a recursive gain stays below what this setup can detect.</p>
+  <div class="byline">Edward Wang · UC San Diego · ECE 285, Fall 2026 · report dated November 12, 2026, revised November 30, 2026 (related work, references, credits and one rounding in Figure 8)</div>
   <div class="cta">
     <a class="btn primary" href="assets/final-report.pdf">Read the report (PDF)</a>
     <a class="btn" href="#demos">Try the demos</a>
     <a class="btn" href="#results">See the results</a>
-    <a class="btn" href="#reproduce">Reproduce</a>
+    <a class="btn" href="#reproduce">Code and data</a>
   </div>
   <div class="hero-figs">
-    <figure><img src="assets/robot_closeup.png" alt="Unitree G1 model in its measured pose"></figure>
-    <figure><img src="assets/arena_base.png" alt="Base planner stalls on an ordered two-region task"></figure>
-    <figure><img src="assets/arena_a2.png" alt="With feedback rules the same world is solved"></figure>
+    <figure><a class="zoom" href="assets/robot_closeup.png"><img src="assets/robot_closeup.png" width="620" height="900" alt="Unitree G1 model in its measured pose"></a></figure>
+    <figure><a class="zoom" href="assets/arena_base.png"><img src="assets/arena_base.png" width="1500" height="806" alt="The frozen planner stalls on an ordered two-region task"></a></figure>
+    <figure><a class="zoom" href="assets/arena_a2.png"><img src="assets/arena_a2.png" width="1500" height="806" alt="With two hand-written feedback rules the same world is solved"></a></figure>
   </div>
-  <figcaption>The testbed, drawn from logged attempts: a Unitree G1 in Isaac Sim (PhysX, 200 Hz) with a frozen, blind locomotion policy. Middle: the base planner stalls on an ordered task. Right: with hand-written feedback rules the same world is solved in 89 s.</figcaption>
+  <p class="figcap">The testbed, drawn from logged attempts: a Unitree G1 in Isaac Sim (PhysX, 200 Hz) with a frozen, blind locomotion policy. Middle: the frozen (base) planner stalls on an ordered two-region task. Right: with two hand-written feedback rules (A2) the same world is solved in 89 s. Green: goals; blue: measured path; red crosses: selections that stalled.</p>
 
   <div class="tiles">
     <div class="tile zero"><div class="num">0</div><div class="lab">accepted recursive handoffs in three designs</div></div>
-    <div class="tile good"><div class="num">13 → 16</div><div class="lab">of 20 fresh worlds with hand-written feedback rules (5 wins, no loss)</div></div>
-    <div class="tile good"><div class="num">8 vs 5</div><div class="lab">of 12 fresh worlds in physics with calibrated options; predicted 8.19 vs 5.25 before the run</div></div>
-    <div class="tile"><div class="num">20+</div><div class="lab">regimes tested for whether remembered solutions stop transferring</div></div>
+    <div class="tile good"><div class="num">13 → 16</div><div class="lab">of 20 fresh worlds with two hand-written rules: 5 ordinal wins, no loss (3 worlds passed only with the rules; 2 passed by both, over 5 s faster with them)</div></div>
+    <div class="tile good"><div class="num">8 vs 5</div><div class="lab">of 12 fresh worlds in physics with two calibrated long options; predicted 8.19 vs 5.25 before the run (p = 0.19)</div></div>
+    <div class="tile"><div class="num">20+</div><div class="lab">regimes tested in the evaluator for whether remembered solutions stop transferring</div></div>
   </div>
 </div></header>
 
+<section id="abstract"><div class="wrap">
+  <h2>Abstract</h2>
+  <p>We asked whether an improver that revises its own procedure for modifying a robot planner builds better planners than the unrevised improver given the same memory and budget. The objective, fixed before any experiment, required two recursive handoffs. Each had to beat a fixed first-generation improver with the same memory and a hand-written repair on fresh worlds, without losing to the frozen planner or to equal-budget search. The testbed is a simulated Unitree G1 humanoid with a frozen locomotion policy and a planner that searches over timed motion options, in procedurally generated worlds.</p>
+  <p>Three designs were tested: an improver that orders planner configurations (M3), one that learns feedback rules from logged choices (v4), and one that chooses which new motion options to calibrate, judged by an evaluator built from measured physics (v5). None produced a handoff. Two adaptations held up: two hand-written feedback rules raise fresh-world success from 13 to 16 of 20, and two calibrated long motion options pass 8 of 12 fresh ordered worlds in physics against 5, as predicted before physics ran (p = 0.19 at this size).</p>
+  <p>Without constraints, in the v5 vocabulary and library spaces, the measured advantages of revised procedures over memory are 0.01–0.02 in pass rate. These are values of selected candidates, not upper bounds. About 0.1 is the smallest difference a 40-world physics round could flag at all, and it would flag a difference of 10&nbsp;% wins and no losses only about a third of the time (37&nbsp;%), less often if the child also loses worlds. In the strongest case (no 4 s reverse, two libraries screened), using the constraint is worth 0.09 over memory on hold-out worlds, but a hand-written rule gains as much (0.089), and a learned model adds 0.003.</p>
+</div></section>
+
+<section id="question"><div class="wrap">
+  <h2>A test of recursive self-improvement that can fail</h2>
+  <p>A system that gets better over time may be improving itself recursively, or only accumulating data, searching more, or being engineered. Comparing a later generation with the first one cannot tell these apart.</p>
+  <p>We define a <strong>recursive handoff</strong> strictly. An improver <em>I<sub>g</sub></em> turns logged experience (its memory) into a modification of the planner. It also produces its successor <em>I<sub>g+1</sub></em>, which changes how such modifications are proposed or selected. Each improver in this chain is one generation, and the planner built by <em>I<sub>g+1</sub></em> is its <strong>child</strong>. The handoff counts only if the child beats, on fresh worlds and at the same budget:</p>
+  <ul>
+    <li>the planner built by the <strong>fixed first-generation improver with the same memory</strong> (<em>I<sub>0</sub></em> + memory),</li>
+    <li>a <strong>hand-written repair</strong>,</li>
+    <li>and does not lose to the frozen planner or to <strong>equal-budget search</strong>.</li>
+  </ul>
+  <p>Each round runs one attempt per planner on fresh worlds. The <strong>gate</strong> is an exact one-sided sign test at 0.05 on the paired worlds, run against each control the child must beat; the child must also not lose to the frozen planner or to search. Wins are ordinal: a pass beats a fail, and of two passes the one more than 5 s faster wins. With 20 worlds the gate needs at least 5 wins with no loss, 7 with one loss, or 9 with two. This is the v4 gate; M3 used 6 worlds and required at least one win and no loss.</p>
+  <p>The objective, fixed before any experiment, required at least two such handoffs. Adaptation and engineering gains were never to be relabeled as recursive improvement.</p>
+  <div class="two">
+    <figure><a class="zoom" href="assets/method_loop.png"><img src="assets/method_loop.png" width="1380" height="860" loading="lazy" alt="Diagram of the loop under test: a ledger of audited choices feeds a build step that writes a rule program for the planner; a revision step produces the next generation; frozen, fixed-improver, hand-written and search controls go to an audit and a gate on 20 fresh worlds."></a><figcaption>The loop under test, as built for v4. Blue: what a generation builds. Orange: how it produces its successor. Grey: fixed parts no generation can change, including the controls and the gate.</figcaption></figure>
+    <figure><a class="zoom" href="assets/method_gate.png"><img src="assets/method_gate.png" width="800" height="860" loading="lazy" alt="Top: grid of win and loss counts over 20 worlds, green where the sign test passes, starting at 5 wins with no loss. Bottom: probability that one gating comparison passes against fresh worlds per round, for three effect sizes."></a><figcaption>Top: win and loss counts over 20 worlds for which the sign test passes (green). Bottom: probability that one gating comparison passes, against fresh worlds per round, for three effect sizes; "now" marks the 20-world round of v4.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="testbed"><div class="wrap">
+  <h2>Testbed and terms</h2>
+  <p>A world is a procedurally sampled obstacle layout in an 8 m × 8 m arena, a task (reach a region, or visit two or three regions in order) and a ground friction. The robot is a Unitree G1 in PhysX at 200 Hz (Isaac Sim 5.1, Isaac Lab <a href="#ref-8">[8]</a>). A frozen, blind locomotion policy (the official Unitree network <a href="#ref-9">[9]</a>, a 10-frame history of 91 values, no terrain sensing) tracks velocity commands; no design changes it. The planner selects timed motion options from a library of nine by a depth-3 search over 819 option sequences, at most 24 times within 135 s. It plans on a privileged map of the obstacles. Physics is bit-deterministic in the command sequence, and every attempt is audited. The planner in demo 3 below is a simplified stand-in for this one.</p>
+
+  <h3>Worlds and attempts</h3>
+  <dl class="terms">
+    <dt>World</dt><dd>An obstacle layout, a task and a ground friction. The simulator offers friction 0.6 and 1.2; 0.3 needed a low-friction copy of the runtime.</dd>
+    <dt>Ordered task</dt><dd>Visit two or three regions in a given order. A three-visit world has three.</dd>
+    <dt>Attempt, pass</dt><dd>One run of one planner on one world. It passes if the task is completed within the planner budget.</dd>
+    <dt>Physics, evaluator</dt><dd>"In physics" means run in Isaac Sim. The evaluator replays the real planner and controller against measured physics executions of each option and runs no physics itself. It started with 2,428 executions of the original nine options at friction 0.6 and 1.2; later calibrations added 48 and 64 executions of the six new options and 96 of all fifteen at friction 0.3. Its pass rates are means over many rollouts.</dd>
+    <dt>Fresh worlds</dt><dd>Physics worlds sampled after a design and its predictions were fixed. Each planner runs once on each.</dd>
+    <dt>Development, hold-out worlds</dt><dd>Evaluator worlds. Candidates are chosen on development worlds. Hold-out worlds come from a separate seed range with new draw seeds and are never used to choose.</dd>
+  </dl>
+
+  <h3>The planner</h3>
+  <dl class="terms">
+    <dt>Option</dt><dd>A fixed velocity command, such as forward-left or reverse, held for a set time (a pulse). The original nine last 0.5, 1 or 2 s; the six options calibrated later last 1 to 4 s.</dd>
+    <dt>Calibrated option</dt><dd>An option run in physics, so that the planner and the evaluator use its measured paths.</dd>
+    <dt>Library</dt><dd>The set of options a planner may use: nine in the study.</dd>
+    <dt>Selection, planner budget</dt><dd>A selection is one choice of an option. The planner budget is at most 24 selections within 135 s per attempt (18 or 36 in the budget regimes, with the time limit scaled).</dd>
+    <dt>Stalled selection</dt><dd>A selection after which the straight-line distance to the current goal fell by less than 3 cm. A necessary turn or detour also counts.</dd>
+    <dt>Frozen planner</dt><dd>The original planner, with all nine options and no rules. The page also calls it the base planner.</dd>
+    <dt>A2</dt><dd>The frozen planner plus two hand-written rules: drop the two 0.5 s options that almost always stall, and do not repeat an option that has just stalled.</dd>
+  </dl>
+
+  <h3>The test</h3>
+  <dl class="terms">
+    <dt>Improver, generation</dt><dd>An improver turns logged attempts into a change to the planner and also produces its successor. Each improver in the chain is one generation.</dd>
+    <dt>Memory</dt><dd>What an improver may use from earlier work, for example a ledger of logged choices in v4 and the evaluator values of earlier candidates in v5.</dd>
+    <dt>Child</dt><dd>The planner built by a revised improver <em>I<sub>g+1</sub></em>.</dd>
+    <dt>Fixed <em>I<sub>0</sub></em> + memory</dt><dd>The fixed first-generation improver, given the same memory and budget as the child's improver. Beating it is what separates recursion from more data.</dd>
+    <dt>Hand-written arm</dt><dd>A hand-written repair of the planner, such as A2. A child must beat it too.</dd>
+    <dt>Equal-budget search</dt><dd>A planner change found by random search with the same budget as the improver.</dd>
+    <dt>Improver budget</dt><dd>The evaluations and calibrations each arm may spend; the same for the child and every control.</dd>
+    <dt>Handoff, gate</dt><dd>A handoff is a generation whose child passes the gate, the sign test above on fresh worlds. The objective needed two.</dd>
+    <dt>Regime</dt><dd>A condition under which libraries are compared: friction, obstacle count, planner budget, a constraint that makes some options unusable, or an evaluator proxy for a slope, moving obstacles or another body.</dd>
+    <dt>Carried-over libraries</dt><dd>When the regime changes, fixed <em>I<sub>0</sub></em> + memory re-screens its <em>B</em> best remembered libraries in the new regime and keeps the best ("Carry 1/2/3" in demo 4). Memory loss is how far that pick falls short of the new regime's best library.</dd>
+  </dl>
+</div></section>
+
 <section id="demos"><div class="wrap">
   <h2>Try it</h2>
-  <p>Five small tools that run in your browser on the data behind the report. The first two replay logged physics attempts. The other three let you change an input and see what the numbers do.</p>
+  <noscript><p class="note">These five tools need JavaScript. The report, figures and text below do not.</p></noscript>
+  <p>Five small tools that run in your browser on the data behind the report. The first two replay logged physics attempts. The other three let you change an input and see what the numbers do. They use the terms defined under <a href="#testbed">Testbed and terms</a>.</p>
 
-    <h3>1. Watch the robot walk</h3>
-  <p>The logged state of the robot, played back in 3D: pelvis pose and all 33 joint angles, recorded at 200 Hz in Isaac Sim and shown at 20 Hz. Your browser computes the body positions from those angles. Drag to orbit, scroll to zoom, and click a planner to follow it.</p>
+  <h3>1. Watch the robot walk</h3>
+  <p>The logged state of the robot, played back in 3D: pelvis pose and all 33 joint angles, recorded at 200 Hz in Isaac Sim and shown at 20 Hz. Your browser computes the body positions from those angles. Drag to orbit and scroll to zoom; on a touch screen, drag sideways to orbit and pinch to zoom. With the keyboard, focus the view and use the arrow keys to orbit and + or - to zoom. Click a planner to follow it.</p>
   <div class="demo" id="demo-3d">
     <div class="controls">
       <label>World <select id="r3-world" aria-label="World"></select></label>
       <button type="button" id="r3-follow" aria-pressed="true">Follow robot</button>
     </div>
     <div class="demo-grid">
-      <div class="stage stage3d"><canvas id="r3-canvas" aria-label="3D view of the robots replaying logged attempts"></canvas><div class="loading" id="r3-loading">Loading the robot model (2.7 MB)…</div></div>
+      <div>
+        <div class="stage stage3d"><canvas id="r3-canvas" aria-label="3D view of the robots replaying logged attempts"></canvas><div class="loading" id="r3-loading">Loading the robot model and four logged attempts (1.7 MB)…</div><noscript><div class="loading r3-nojs">This 3D replay needs JavaScript and WebGL. The <a href="#results">Results</a> section summarises the same attempts in figures.</div></noscript></div>
+        <div class="transport">
+          <button type="button" class="primary" id="r3-play">Play</button>
+          <input type="range" id="r3-seek" min="0" max="135" step="0.05" value="0" aria-label="Time">
+          <span class="time" id="r3-time">0.0 s</span>
+          <select id="r3-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select>
+        </div>
+      </div>
       <div>
         <div class="arms" id="r3-arms"></div>
         <p class="small" id="r3-note"></p>
-        <p class="small">Each robot is tinted with its planner's colour. Obstacles and goals are drawn to the logged world's dimensions; the mesh is the G1 model decimated to about 52,000 triangles.</p>
+        <p class="small">Each robot is tinted with its planner's colour and carries its planner's number from the list; the trails of the two learned-rule planners are dashed (gen. 0) and dotted (search). Robots are drawn exactly at their logged poses, so planners that move identically overlap and look like one robot; the number tag above it then lists all of them. Obstacles and goals are drawn to the logged world's dimensions; the mesh is the G1 model decimated to about 52,000 triangles. This view loads the three.js library from the jsDelivr CDN.</p>
       </div>
-    </div>
-    <div class="transport">
-      <button type="button" class="primary" id="r3-play">Play</button>
-      <input type="range" id="r3-seek" min="0" max="135" step="0.05" value="0" aria-label="Time">
-      <span class="time" id="r3-time">0.0 s</span>
-      <select id="r3-speed" aria-label="Playback speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select>
     </div>
   </div>
 
-<h3>2. Replay the logged attempts from above</h3>
-  <p>Every track below is a real attempt from Isaac Sim, sampled at 5 Hz. All planners in one world start from the same pose and face the same obstacles and goals; only the planner differs.</p>
+  <h3>2. Replay the logged attempts from above</h3>
+  <p>Every track below is a real attempt from Isaac Sim, sampled at 5 Hz. All planners in one world start from the same pose and face the same obstacles and goals; only the planner differs. Each robot is named on the map, and the two learned-rule planners draw dashed (gen. 0) and dotted (search) tracks.</p>
   <div class="demo" id="demo-replay">
     <div class="controls">
       <div class="seg" role="group" aria-label="Experiment">
@@ -157,19 +248,21 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px so
       <button type="button" id="rp-next" aria-label="Next world">›</button>
     </div>
     <div class="demo-grid">
-      <div class="stage"><canvas id="rp-canvas" aria-label="Top view of the arena with the tracks of each planner"></canvas></div>
+      <div>
+        <div class="stage"><canvas id="rp-canvas" aria-label="Top view of the arena with the track and name of each planner"></canvas></div>
+        <div class="transport">
+          <button type="button" class="primary" id="rp-play">Play</button>
+          <input type="range" id="rp-seek" min="0" max="135" step="0.2" value="0" aria-label="Time">
+          <span class="time" id="rp-time">0.0 s</span>
+          <select id="rp-speed" aria-label="Playback speed"><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option><option value="1">1×</option></select>
+        </div>
+      </div>
       <div>
         <div class="arms" id="rp-arms"></div>
         <div class="lanes" id="rp-lanes"></div>
-        <div class="lanes-cap">One row per planner. Each tick is an option selection; the block marks where the attempt ended.</div>
+        <div class="lanes-cap">One row per planner, named on the left. Each tick is an option selection; the block marks where the attempt ended.</div>
         <p class="small" id="rp-note"></p>
       </div>
-    </div>
-    <div class="transport">
-      <button type="button" class="primary" id="rp-play">Play</button>
-      <input type="range" id="rp-seek" min="0" max="135" step="0.2" value="0" aria-label="Time">
-      <span class="time" id="rp-time">0.0 s</span>
-      <select id="rp-speed" aria-label="Playback speed"><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option><option value="1">1×</option></select>
     </div>
   </div>
 
@@ -178,7 +271,7 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px so
   <div class="demo" id="demo-play">
     <div class="demo-grid">
       <div>
-        <div class="stage"><canvas id="pg-canvas" aria-label="Editable arena"></canvas><div class="hint">Drag goals and obstacles</div></div>
+        <div class="stage"><canvas id="pg-canvas" tabindex="0" role="application" aria-label="Editable arena. Press N to pick a goal or obstacle and the arrow keys to move it; hold Shift for larger steps."></canvas><div class="hint">Drag goals and obstacles · keys: N, arrows</div></div>
         <div class="controls" style="margin-top:12px">
           <button type="button" class="primary" id="pg-run">Run once</button>
           <button type="button" id="pg-batch">Run 100 attempts</button>
@@ -195,9 +288,9 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px so
           <button type="button" data-preset="all">All 15</button>
         </div>
         <div class="optgrid" id="pg-options"></div>
-        <p class="small">Dashed boxes are the six options calibrated later in the study. Names give direction and pulse length.</p>
+        <p class="small">Dashed boxes are the six options calibrated later in the study. Names give the direction. A name with no length is a 2 s pulse; otherwise the suffix gives the length (0p5s = 0.5 s; 1p0s and 100cs = 1 s; 200cs = 2 s; 250cs = 2.5 s; 4s and 400cs = 4 s). Hover a name for its pulse length.</p>
         <div class="sliders">
-          <label>Selection cap <output id="pg-cap-out">24</output><input type="range" id="pg-cap" min="8" max="40" step="1" value="24"></label>
+          <label>Selection cap <span class="val" id="pg-cap-out">24</span><input type="range" id="pg-cap" aria-label="Selection cap" min="8" max="40" step="1" value="24"></label>
         </div>
         <div class="controls">
           <label><input type="checkbox" id="pg-rule" checked> After a stalled option, do not repeat it</label>
@@ -211,6 +304,8 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px so
 
   <h3>4. Does the best library carry over to a new condition?</h3>
   <p>Each dot is one of 40 random 9-option libraries, placed by its pass rate under two conditions. If the dots line up, a library remembered from the first condition is still a good choice in the second, and there is little for a smarter improver to add.</p>
+  <p>These pass rates are not physics results. They come from the study's closed-loop evaluator, which replays the real controller against measured physics executions and runs no physics itself. Each value is the mean of 240 rollouts: 120 worlds where the robot must reach three goals in order, 2 draws each. One value has a standard error of about 0.03. The reference condition is friction 1.2, 24 selections and 3-6 obstacles; the two obstacle conditions use their own 120 worlds. The time cap grows with the selection cap (18 selections: 101 s, 24: 135 s, 36: 202.5 s). Drifting obstacles move at 0.05 m/s while the planner plans around their starting positions. The body and slope proxies rescale every measured execution instead of simulating a new body or a slope.</p>
+  <p>Start with the default pair, Reference to Friction 0.3: the rank correlation is 0.75 where noise alone would allow about 0.95, yet carrying two libraries loses nothing and carrying one loses 0.125. Then remember from "No 4 s reverse" and use in the Reference: even carrying three loses 0.100.</p>
   <div class="demo" id="demo-regime">
     <div class="controls">
       <label>Remembered from <select id="rg-a"></select></label>
@@ -220,55 +315,41 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px so
         <button type="button" data-budget="2" aria-pressed="true">Carry 2</button>
         <button type="button" data-budget="3" aria-pressed="false">Carry 3</button>
       </div>
+      <label>Library <select id="rg-lib"><option value="-1">pick one…</option></select></label>
     </div>
     <div class="demo-grid">
       <div class="chartbox"><svg class="chart" id="rg-chart" viewBox="0 0 440 440" role="img" aria-label="Scatter of library pass rates under the two conditions"></svg><div class="tip" id="rg-tip"></div>
-        <div class="legendrow"><span><i class="carried"></i>carried over (best in the first condition)</span><span><i class="best"></i>best in the second condition</span><span><i></i>other libraries</span></div>
+        <div class="legendrow"><span><i class="carried"></i>carried over (best in the first condition)</span><span><i class="best"></i>best in the second condition</span><span><i></i>other libraries</span><span><i class="tied"></i>tied for the last carried place (green if also the best)</span></div>
       </div>
       <div>
         <div class="statgrid" id="rg-stats"></div>
-        <p class="small" id="rg-detail">Click a dot to see which options that library holds.</p>
+        <p class="small" id="rg-detail" aria-live="polite">Click a dot or pick a library to see which options it holds.</p>
       </div>
     </div>
   </div>
 
   <h3>5. How large must an effect be for the gate to see it?</h3>
-  <p>The handoff gate is an exact one-sided sign test on paired worlds at 0.05. Set how often the child wins and loses a world against its control, and how many fresh worlds a round has.</p>
+  <p>The handoff gate is an exact one-sided sign test on paired worlds at 0.05, run against each gating control. Here a win is a world that only the child passes, and a loss one that only its control passes; the v4 gate also counted a pass more than 5 s faster as a win. Set how often each happens and how many fresh worlds a round has.</p>
   <div class="demo" id="demo-gate">
     <div class="demo-grid">
       <div>
         <div class="sliders">
-          <label>Fresh worlds per round <output id="gt-n-out">40</output><input type="range" id="gt-n" min="10" max="200" step="1" value="40"></label>
-          <label>Worlds only the child passes <output id="gt-w-out">10 %</output><input type="range" id="gt-w" min="0" max="40" step="1" value="10"></label>
-          <label>Worlds only the control passes <output id="gt-l-out">0 %</output><input type="range" id="gt-l" min="0" max="30" step="1" value="0"></label>
+          <label>Fresh worlds per round <span class="val" id="gt-n-out">40</span><input type="range" id="gt-n" aria-label="Fresh worlds per round" min="10" max="200" step="1" value="40"></label>
+          <label>Worlds only the child passes <span class="val" id="gt-w-out">10 %</span><input type="range" id="gt-w" aria-label="Worlds only the child passes" min="0" max="40" step="1" value="10"></label>
+          <label>Worlds only the control passes <span class="val" id="gt-l-out">0 %</span><input type="range" id="gt-l" aria-label="Worlds only the control passes" min="0" max="30" step="1" value="0"></label>
         </div>
         <div class="controls">
           <button type="button" data-gate="40,10,0">A 40-world round, 10 % wins</button>
-          <button type="button" data-gate="20,25,0">Hand rules vs frozen, as measured</button>
+          <button type="button" data-gate="20,15,0">Hand rules vs frozen, pass/fail: 3 of 20 won, 0 lost</button>
           <button type="button" data-gate="120,10,0">Three times the worlds</button>
         </div>
+        <p class="small">The hand-rule preset is the measured effect of the hand-written rules over the frozen planner: 16 against 13 of 20 fresh worlds, with 3 worlds passed only with the rules and none only without. The rules are an adaptation, not a child, and that comparison was reported, not gated. Counting the 2 worlds where both passed and the rules were more than 5 s faster, it had 5 wins and no loss.</p>
         <div class="statgrid" id="gt-stats"></div>
       </div>
-      <div class="chartbox"><svg class="chart" id="gt-chart" viewBox="0 0 440 300" role="img" aria-label="Chance that the gate passes against the number of worlds"></svg><div class="tip" id="gt-tip"></div>
-        <p class="small">Chance that the gate passes, against the number of fresh worlds, for the win and loss rates you set. The dashed line marks 80 %.</p>
+      <div class="chartbox"><svg class="chart" id="gt-chart" viewBox="0 0 440 300" role="img" aria-label="Chance that one gating comparison passes against the number of worlds"></svg><div class="tip" id="gt-tip"></div>
+        <p class="small">Chance that one gating comparison passes, against the number of fresh worlds, for the win and loss rates you set. The dashed line marks 80 %. A handoff needs this against both the fixed improver with memory and the hand-written repair, and no loss to frozen or search, so the full gate passes at most this often.</p>
       </div>
     </div>
-  </div>
-</div></section>
-
-<section id="question"><div class="wrap">
-  <h2>A test of recursive self-improvement that can fail</h2>
-  <p>A system that gets better over time may be improving itself recursively, or only accumulating data, searching more, or being engineered. Comparing a later generation with the first one cannot tell these apart.</p>
-  <p>We define a <strong>recursive handoff</strong> strictly. An improver <em>I<sub>g</sub></em> turns logged experience into a modification of the planner, and also produces its successor <em>I<sub>g+1</sub></em>. The handoff counts only if the planner built by <em>I<sub>g+1</sub></em> beats, on fresh worlds and at the same budget:</p>
-  <ul>
-    <li>the planner built by the <strong>fixed first-generation improver with the same memory</strong>,</li>
-    <li>a <strong>hand-written repair</strong>,</li>
-    <li>and does not lose to the frozen planner or to <strong>equal-budget search</strong>.</li>
-  </ul>
-  <p>The objective, fixed before any experiment, required at least two such handoffs. Adaptation and engineering gains were never to be relabeled as recursive improvement.</p>
-  <div class="two">
-    <figure><img src="assets/method_loop.png" alt="The loop under test"><figcaption>The loop under test. Blue: what a generation builds. Orange: how it produces its successor. Grey: fixed parts no generation can change.</figcaption></figure>
-    <figure><img src="assets/method_gate.png" alt="Gate outcomes and power"><figcaption>Top: outcomes over 20 worlds for which the sign test passes. Bottom: probability that one gating comparison passes versus worlds per round.</figcaption></figure>
   </div>
 </div></section>
 
@@ -277,11 +358,12 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px so
   <div class="tablewrap"><table>
     <thead><tr><th>Design</th><th>What a generation changes</th><th>Physics</th><th>Adaptation found</th><th>Handoffs</th></tr></thead>
     <tbody>
-      <tr><td><strong>M3</strong><br>configuration ordering</td><td>a rule ordering six planner configurations</td><td>72 attempts, 2 rounds of 6 worlds</td><td>none: the child tied every control</td><td><span class="chip">0 of 2</span></td></tr>
-      <tr><td><strong>v4</strong><br>feedback rules</td><td>the configuration of a rule learner over a ledger of logged choices</td><td>123 cohort attempts</td><td>hand rules: 13 → 16 of 20 fresh worlds; learned rules: 8 and 10</td><td><span class="chip">0</span> no child emitted</td></tr>
-      <tr><td><strong>v5</strong><br>action vocabulary</td><td>which new motion options to calibrate and keep</td><td>28 calibration runs, 24 validation attempts</td><td>two long options: 8 vs 5 of 12 fresh worlds (p = 0.19)</td><td><span class="chip">0</span> gated out offline</td></tr>
+      <tr><td><strong>M3</strong><br>configuration ordering</td><td>a rule ordering six planner configurations</td><td>72 attempts, 2 rounds of 6 worlds</td><td>none: the child tied every control in round 1; round 2 emitted no child</td><td><span class="chip">0 of 2</span></td></tr>
+      <tr><td><strong>v4</strong><br>feedback rules</td><td>the configuration of a rule learner over a ledger of logged choices</td><td>123 cohort attempts</td><td>hand rules (A2): 13 → 16 of 20 fresh worlds; learned rules: 8 and 10</td><td><span class="chip">0</span> no child in either round</td></tr>
+      <tr><td><strong>v5</strong><br>action vocabulary</td><td>which new motion options to calibrate and keep</td><td>28 calibration runs, 24 validation attempts</td><td>two long options: 8 vs 5 of 12 fresh worlds (p = 0.19)</td><td><span class="chip">0</span> no handoff round; stopped by offline checks</td></tr>
     </tbody>
   </table></div>
+  <p>Only M3 put a child against its controls in physics. In round 1 the child tied every control on all six worlds; in round 2 the improver kept its own procedure, so there was no child (0 of the 2 handoffs required). In v4 the first round had no child by design, and before the second the improver kept its own configuration, so no child existed and round 2 did not run (see <a href="#v4-child">below</a>). In v5 no handoff round was run. Without constraints, the advantages of revised procedures over the fixed improver with memory, measured offline in the evaluator, were 0.01–0.02 in pass rate, far below the roughly 0.1 that a 40-world round could flag at all. In the constraint case re-measured on hold-out worlds (no 4 s reverse), a procedure that uses the constraint gained 0.09 over memory, but a hand-written rule gained as much (0.089), so a child would not beat the hand-written arm (see <a href="#why">Why no handoff</a>; the conditions there were written after v5).</p>
 </div></section>
 
 <section id="results"><div class="wrap">
@@ -289,118 +371,181 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px so
 
   <h3>The base planner loses its budget inside the episode</h3>
   <p>In 120 logged attempts, 37&nbsp;% of selections stalled. Two 0.5&nbsp;s options stalled 98–99&nbsp;% of the time, and repeating a stalled option stalled again in 385 of 388 cases. Ordering whole configurations, which M3 revised, had no headroom: the best single configuration passes 15 of 20 worlds and a per-world oracle 17.</p>
-  <figure><img src="assets/fig_diagnosis.png" alt="Stall diagnosis"><figcaption>Stall rate per option (a), what follows a stall (b), and stall rate by option and goal bearing (c).</figcaption></figure>
+  <figure><a class="zoom" href="assets/fig_diagnosis.png"><img src="assets/fig_diagnosis.png" width="1890" height="555" loading="lazy" alt="Stall diagnosis of 120 logged attempts: stall rate per option, what follows a stall, and stall rate by option and goal bearing"></a><figcaption>Stall rate per option (a), what follows a stall (b), and stall rate by option and goal bearing (c).</figcaption></figure>
 
   <h3>Hand-written rules help on fresh worlds; learned rules hurt</h3>
-  <p>Two rules written by hand (drop the dead options; after a stall, do not repeat) pass 16 of 20 fresh worlds against 13 for the frozen planner. Rules learned from the ledger pass 8 and 10: the ledger measures straight-line progress, so the detours a route needs look like stalls and get forbidden.</p>
-  <figure><img src="assets/fig_fresh.png" alt="Fresh-world comparison"><figcaption>Twenty fresh worlds, one attempt per planner: worlds passed, stalled selections, selections where rules left no choice, and use of the dead options.</figcaption></figure>
+  <p>Two rules written by hand (A2: drop the two dead 0.5 s options; after a stall, do not repeat) pass 16 of 20 fresh worlds against 13 for the frozen planner. That is 5 ordinal wins and no loss: 3 worlds passed only with the rules (b1w07, b1w11, b1w17), and 2 were passed by both but more than 5 s faster with the rules (b1w06 by 7 s, b1w15 by 11 s). The sign test (p = 1/32) was reported, not used as a gate. Rules learned from the ledger pass 8 and 10: the ledger measures straight-line progress, so the detours a route needs look like stalls and get forbidden.</p>
+  <figure><a class="zoom" href="assets/fig_fresh.png"><img src="assets/fig_fresh.png" width="1890" height="480" loading="lazy" alt="Bar charts for four planners on 20 fresh worlds: passes 13, 16, 8 and 10; stalled selections 35, 16, 39 and 32 percent; overrides 0, 0, 87 and 67; dead options chosen 80, 0, 77 and 51"></a><figcaption>Twenty fresh worlds, one attempt per planner: worlds passed (a), share of stalled selections (b), selections where the rules left no allowed option (overrides, c), and selections of the two dead 0.5 s options (d). "hand A2" is the pair of hand-written rules; the two "learned" planners use rules learned from the ledger.</figcaption></figure>
+  <figure><a class="zoom" href="assets/v4-outcome-matrix.png"><img src="assets/v4-outcome-matrix.png" width="2635" height="833" loading="lazy" alt="Table of 20 fresh worlds by four planners, each cell a completion time or a cross for a failure"></a><figcaption>The same 20 fresh worlds, world by world: simulated completion time, or × for a failure. Each world is a reach or an ordered task at friction 0.6 or 1.2. Compare the frozen planner with A2 in b1w07, b1w11 and b1w17 (only A2 passes) and in b1w06 and b1w15 (A2 more than 5 s faster).</figcaption></figure>
+
+  <h3 id="v4-child">Why v4 produced no child</h3>
+  <p>In closed loop the learned rules often left no allowed option: 87 times in 20 attempts for the generation-0 program (A2's two rules plus six bearing rules the learner added) and 67 times for the equal-budget search program; A2 never did. Each time, every rule is suspended for that selection, so the dead 0.5 s options came back: 77 and 51 selections, against 80 for the frozen planner.</p>
+  <p>Round 1 had no child by design; it measured programs. To produce a successor, the improver tests 11 neighbouring configurations of itself on the ledger and accepts one only at p ≤ 1/220 (0.05 divided by 11). On the ledger enlarged with the 80 fresh-world attempts (240 attempts in all) the learner proposed more bearing rules, not fewer. The best neighbour was better on 6 scenes and worse on 1 (p = 3/128), so the improver kept its own configuration, and round 2 did not run.</p>
 
   <h3>A calibrated action vocabulary, predicted before physics ran</h3>
-  <p>v5 judges candidates in closed loop with an evaluator that replays the real controller against 2,428 measured physics executions (Brier score 0.154, against 0.25 for the nominal model). Long motion options, calibrated in physics, raise ordered-task success in the evaluator from 0.51 to 0.73. On 12 fresh worlds in physics the calibrated library passed 8 against 5; the predictions written beforehand were 8.19 and 5.25. At this sample size the difference is consistent with the prediction, not proof of it (p = 0.19).</p>
+  <p>Rule programs had no headroom left. In the evaluator, the best rule edit found over A2 gained 2.3 points on 160 hold-out worlds (24 worlds better, 18 worse, not significant). The limit is progress per selection: 24 selections of options that each move at most about 0.6 m rarely finish a route over 9 m. That is why v5 widened the action vocabulary.</p>
+  <figure><a class="zoom" href="assets/rule-ceiling.png" style="max-width:620px"><img src="assets/rule-ceiling.png" width="1080" height="690" loading="lazy" alt="Line chart of predicted pass rate against route length for the frozen planner, A2 and the best rule edit: all fall to about 0.14 to 0.17 at 10 m and to 0 above 11 m"></a><figcaption>Predicted pass rate in the evaluator on 160 hold-out worlds, by the route length needed to visit every goal, for the frozen planner, A2 and the best rule edit found over A2 (n: worlds per bin). Above about 9 m all three do about equally badly: predicted pass rates are 0.14–0.17 for routes of 9 to 11 m and 0 above 11 m.</figcaption></figure>
+  <p>v5 judges candidates with an evaluator that replays the real controller against 2,428 measured physics executions of the original nine options (later calibrations added the new options). It was tested before it was used. On 80 physics outcomes (20 fresh worlds × 4 programs) it ranked the four programs as physics did, with a Brier score of 0.154 against 0.25 for the planner's nominal model. In the 43 cases where physics passed one program and failed another on the same world, it gave the higher probability to the program that passed 77&nbsp;% of the time (64&nbsp;% for the nominal model; ties count half). It is about one tenth too pessimistic across the board.</p>
+  <figure><a class="zoom" href="assets/evaluator-test.png"><img src="assets/evaluator-test.png" width="2220" height="720" loading="lazy" alt="Left: worlds passed per program in physics and as predicted by the two models. Middle and right: calibration curves; the measured-response model has Brier 0.154 and concordance 0.77, the nominal model Brier 0.250 and concordance 0.64"></a><figcaption>The evaluator tested on 20 fresh worlds before v5 used it. (a) Worlds passed per program in physics, by the measured-response model (the evaluator) and by the planner's nominal model. (b, c) Share passed in physics against predicted pass probability, in bins (n: attempts per bin); the dotted diagonal is perfect calibration. The nominal model predicts both the frozen planner and A2 to pass 17 of 20.</figcaption></figure>
+  <p>Widening the vocabulary did help. New options were calibrated in physics (16 runs; another 12 runs calibrated all fifteen options at friction 0.3), and the planner must use their measured paths. With them, ordered-task success in the evaluator rises from 0.51 to 0.73. On 12 fresh ordered worlds in physics the calibrated library passed 8 against 5 for A2, against predictions of 8.19 and 5.25 written before physics (4 worlds won, 1 lost; p = 0.19). At this sample size the difference is consistent with the prediction, not proof of it. On these 24 cells the evaluator's Brier score was 0.088. One world (c2w00) was cut off by the wall-clock limit in both arms; both were predicted to fail and are counted as failures, and without that world the result is 8 vs 5 of 11.</p>
   <div class="two">
-    <figure><img src="assets/pilot-evaluator.png" alt="Calibrated library in the evaluator"><figcaption>The calibrated library in the evaluator on 160 hold-out worlds.</figcaption></figure>
-    <figure><img src="assets/c2.png" alt="Physics validation"><figcaption>Physics on 12 fresh ordered worlds. Bars: predictions made before physics. Dots: outcomes.</figcaption></figure>
+    <figure><a class="zoom" href="assets/pilot-evaluator.png"><img src="assets/pilot-evaluator.png" width="1380" height="720" loading="lazy" alt="Bar chart of predicted pass rates on reach, ordered two-visit and all tasks for four libraries; on ordered tasks A2 0.51 and the calibrated library 0.73"></a><figcaption>The calibrated options in the evaluator on 160 hold-out worlds. Grey: A2 with the original nine options. Light blue: the new options as an uncalibrated proxy. Orange: measured executions with the proxy's paths. Green: measured executions and measured paths, which give the full gain (0.51 to 0.73 on ordered two-visit tasks).</figcaption></figure>
+    <figure><a class="zoom" href="assets/c2.png"><img src="assets/c2.png" width="1320" height="690" loading="lazy" alt="Per-world bars of predicted pass probability and dots for physics outcomes on 12 fresh ordered worlds; 8 passes with the calibrated options against 5"></a><figcaption>Physics on 12 fresh ordered worlds. "C2" in the title is the name of this validation run, not condition C2 below. Grey: A2. Green ("vocab"): the same rules with the two calibrated long options in place of the two 0.5 s options. Bars: pass probabilities predicted before physics. Dots: outcomes (top pass, bottom fail).</figcaption></figure>
   </div>
 
   <h3>The gain is concentrated in one acquisition</h3>
-  <p>Starting from the calibrated library, each generation swaps in the best of about 45 candidate options. On hold-out worlds the first swap is worth +0.167; the second and third +0.017 and +0.006. Relaxing the planner's budget lowers the first gain and leaves later ones worth a few points.</p>
-  <figure><img src="assets/saturation-caps.png" alt="Acquisition chain"><figcaption>The acquisition chain under the released caps and with 36 selections. Bars are in-sample; diamonds are hold-out worlds.</figcaption></figure>
+  <p>This step is measured in the evaluator, not in physics, and involves no self-revision. A fixed procedure starts from the calibrated library and, at each step (called a generation in the figure), swaps the library's least-used option for the best of about 45 candidates, so the library stays at nine options. On 120 hold-out three-visit worlds the first swap adds 0.167 to the pass rate (57 worlds better, 12 worse); the second and third add 0.017 and 0.006. Re-running the chain with the planner's limit relaxed from 24 to 36 selections lowers the first gain to 0.053 and leaves later ones worth a few points (0.011 and 0.058; the latter re-checked on new seeds at 0.025). Only the candidates selected in sample were re-measured on hold-out worlds, so these are values of the selected candidates, not upper bounds on what another candidate could gain.</p>
+  <figure><a class="zoom" href="assets/saturation-caps.png"><img src="assets/saturation-caps.png" width="1425" height="540" loading="lazy" alt="Left: in-sample pass rate along the chain from A2 through pilot to three swaps, for 24 and 36 selections. Right: gain of each swap, bars in sample and diamonds on hold-out worlds; only the first swap is clearly above the noise band"></a><figcaption>The acquisition chain with the planner's standard limit of 24 selections and 135 s (blue, "released caps") and with 36 selections (orange, "relaxed caps"). (a) In-sample pass rate of the current library: A2 is the hand-written rules with the base options, pilot adds the two calibrated long options (nine options in all), and +1 to +3 are the swaps. (b) Gain of each swap: bars in sample, diamonds on hold-out worlds; the grey band is about two standard errors of one value.</figcaption></figure>
 </div></section>
 
 <section id="why"><div class="wrap">
   <h2>Why no handoff is detectable here</h2>
-  <p>A handoff is a difference between two improvers that see the same memory, so it can only come from what a revised procedure proposes differently. After v5 we derived four conditions a design would have to meet offline before physics is worth running: an interacting modification space, a binding budget, headroom that renews while remembered solutions transfer poorly, and a procedure effect of at least 0.1 in pass rate. These conditions are post hoc, not a preregistration.</p>
+  <p>A handoff is a difference between two improvers that see the same memory, so it can only come from what a revised procedure proposes or keeps differently. After v5 we derived four conditions a design would have to meet offline, in the evaluator, before physics is worth running: (C1) an interacting modification space, so that learning which combinations work can pay; (C2) a binding budget, so that a better procedure matters; (C3) headroom that renews across generations while remembered solutions transfer poorly; and (C4) a procedure effect of at least 0.1 in pass rate. The 0.1 comes from the gate: at 40 worlds it needs at least 5 net wins, so 0.1 is about the smallest difference a round could flag at all, and it would flag a 10&nbsp;%-wins, no-loss difference only about a third of the time (try demo 5). These conditions are post hoc, not a preregistration. C1 was measured twice: the two planner levers are additive, so they fail it, while library composition meets it. C2 was not evaluated separately. C3 and C4 are tested in the subsections below.</p>
 
-  <h3>Regimes change difficulty, not which library is best</h3>
-  <p>Forty random option libraries were evaluated across friction 0.3, 0.6 and 1.2, 1 to 12 obstacles, and planner budgets of 18, 24 and 36 selections. Rankings agree about as well as identical regimes would. Re-screening the two or three best remembered libraries recovers each regime's best to within 0.017. Proxies for a 5° slope, drifting obstacles and a different body give the same answer.</p>
-  <figure><img src="assets/regime-summary.png" alt="Regime summary"><figcaption>(a) Rank correlation of 40 library values between regimes against the noise ceiling. (b) Loss when the fixed improver re-screens its best remembered libraries in the new regime.</figcaption></figure>
+  <h3>Without constraints, a revised procedure gains 0.01–0.02 over memory</h3>
+  <p>Three revised procedures were compared in the evaluator with the fixed improver given the same memory and budget. A proposal prior refit on history picked an addition worth +0.017, against +0.008 for memory, at a budget of one screening (in sample; at six screenings both reach +0.017). Under a task shift the same prior beat memory by 0.017 at budget 1 (+0.067 against +0.050), fell 0.079 behind it at budget 2 and tied from budget 3 (in sample). A learned model of option interactions gained +0.022 on 120 hold-out worlds at a budget of eight evaluations, each arm keeping its in-sample pick (32 worlds better, 25 worse; not significant). These are the orange rows "R5 prior", "task-shift prior" and "interaction model" in the summary figure below. They are values of the selected candidates, not upper bounds.</p>
+  <p>Two further checks found little for a revised procedure to exploit. Revising the predictor of uncalibrated options moved acquisition values by s.d. 0.033, against 0.024 from new draw seeds alone. Two planner levers (route ranking, recovery) were worth +0.019 and +0.026, but they are additive (interactions at most 0.0035), so a greedy fixed search finds them.</p>
+  <figure><a class="zoom" href="assets/predictor-revision.png" style="max-width:820px"><img src="assets/predictor-revision.png" width="1680" height="780" loading="lazy" alt="Two scatter plots of acquisition values for 30 candidate options: a revised predictor against the original, s.d. of the difference 0.033, and the original with new draw seeds, 0.024"></a><figcaption>Acquisition values of 30 candidate options (lengthened versions of existing options) on 80 ordered worlds × 3 draws, with the common offset removed. (a) A revised predictor of uncalibrated options (θ<sub>1</sub>) against the original (θ<sub>0</sub>): s.d. of the difference 0.033. (b) The original predictor with new draw seeds: 0.024. Revising the predictor moves values only a little more than noise does.</figcaption></figure>
 
-  <h3>Where a revised procedure does gain, a hand-written rule gets it too</h3>
-  <p>Only constraint regimes, which make some options unusable, reorder the libraries. In the strongest case a procedure that uses the constraint beats memory by 0.09 on hold-out worlds, close to the 0.1 threshold. A hand-written ranking rule gains 0.089; learning adds 0.003 on top of it. With the constraint hidden, a simple hand-written heuristic beats all four learned designs we tried.</p>
-  <figure><img src="assets/verdict.png" alt="Verdict figure" style="max-width:760px"><figcaption>Every effect on one scale. Blue: later acquisitions found by the fixed chain. Orange: advantage of a revised procedure over fixed improver + memory, or of the learned model over the hand-written rule. Green: memory loss in a new regime.</figcaption></figure>
+  <h3>Physical, task and budget regimes do not break memory</h3>
+  <p>Forty random option libraries were evaluated across friction 0.3, 0.6 and 1.2, 1 to 12 obstacles, and planner budgets of 18, 24 and 36 selections. Mean pass rates move from 0.14 to 0.57, but most rankings agree about as well as identical regimes would at the same sample size. Friction 0.3 is the exception: its rank correlation with friction 1.2 is 0.755 against a noise ceiling of 0.95, a real regime dependence. Yet its best library is the second best at 1.2, so re-screening the two best libraries remembered from 1.2 recovers it (no loss; 0.125 if only one is re-screened). In the other direction, from 0.3 to 1.2, memory loses 0.004. Across these regimes, re-screening the two or three best remembered libraries recovers each regime's best to within 0.017. The larger loss drawn for friction 0.6 against 1.2 in panel (b) came from 60-world subsets and disappeared on 120 hold-out worlds, where the same library is best at both frictions among six candidates.</p>
+  <p>Three more directions were imposed in the evaluator as proxies, without physics calibration. Memory losses here are for two re-screened libraries. A 5° slope (motion along the slope ×1.3) reorders libraries somewhat (rank correlation 0.87 against a ceiling of 0.96), but memory stays within 0.004. Obstacles drifting at 0.05 m/s, unmodelled by the planner, cut pass rates to 0.11 but keep rankings near the ceiling (0.89 against 0.92) and memory within 0.013. Rescaling every response as a heavier or lighter body would (travel ×0.85 or ×1.3, turning ×1.15 or ×0.7) leaves memory within 0.017. The lighter-body proxy also reorders libraries somewhat (0.77 against a ceiling of 0.93), mostly by pushing every library's pass rate toward the floor (mean 0.09). Friction 0.3, the slope proxy, the drifting obstacles and both body proxies can be explored in demo 4, as can the eight constraint regimes of the next subsection.</p>
+  <figure><a class="zoom" href="assets/regime-summary.png"><img src="assets/regime-summary.png" width="1725" height="840" loading="lazy" alt="Left: rank correlation between regimes for 11 regime pairs against grey noise-ceiling ticks; friction 0.3 at 0.755 and the four constraint regimes at 0.49 to 0.68 sit well below their ticks. Right: memory loss at budgets 1 to 3; the constraint rows reach 0.10"></a><figcaption>(a) Rank correlation of 40 library values between two regimes (dots) against the noise ceiling (grey ticks): the correlation two samples of the same regime give at the same sample size (split halves, Spearman–Brown-corrected for the 120-world regimes). A dot on its tick means the ranking carried over. The top seven rows are friction, obstacle and budget regimes; the bottom four are the constraint regimes of the next subsection. The dotted line at 0.6 is the kill line of an earlier design sketch: it was to be dropped if every regime pair stayed above 0.6, and the friction, obstacle and budget pairs all did. (b) Pass rate lost when the fixed improver re-screens its 1, 2 or 3 best remembered libraries in the new regime (worse of the two directions). The dotted line is the 0.1 of condition C4; the grey band is the loss two halves of the same regime show 95&nbsp;% of the time at budget 3.</figcaption></figure>
+
+  <h3>Constraint regimes reorder libraries, but a hand-written rule gets the gain</h3>
+  <p>A constraint makes some options unusable, for example reversing when there is little clearance behind the robot. Forbidding all reversing reorders the libraries (rank correlation with the free regime 0.65 at 24 selections, 0.49 at 36; noise ceilings 0.93). But this robot cannot turn in place, so the best library then passes only 0.12–0.15, and a 0.1 gain is impossible there. Partial constraints keep tasks feasible and still reorder libraries: without the 4 s reverse the correlation is 0.65, with 1 s reverses only 0.68, against noise ceilings of about 0.97. Four regimes that each ban a random pair of options give 0.76, 0.78, 0.90 and 0.99. Under constraints, re-screening two or three remembered libraries can still lose more than noise (up to 0.10). Whether headroom renews across generations under constraints was not tested.</p>
+  <p>The case re-measured on hold-out worlds was no 4 s reverse with two libraries screened. On 120 hold-out worlds each procedure kept the library it ranked best in sample. Memory ranks libraries by their mean value in earlier regimes; a hand-written rule ranks by how few unusable options a library has, then by remembered value; a learned model predicts value from the options a library can use. The model's pick passes 0.453 and the rule's 0.450, against 0.361 for memory's: gains of 0.092 (38 worlds better, 16 worse; sign test p = 0.004, uncorrected for picking this case among eight constraint regimes) and 0.089. The model beats the rule by 0.003 (22 worlds better, 25 worse). Using the constraint description is worth almost 0.1 over memory here, but a hand-written rule gets it, so a child would not beat the hand-written arm.</p>
+  <p>With the constraint hidden, a procedure must infer it from the libraries it screens. Loss is the gap to the regime's best library, averaged over the eight constraint regimes. With two screenings, a hand-written heuristic (start with memory's best; after a library falls short of its remembered value, avoid libraries that share its options) loses 0.018, against 0.047 for memory. A Bayesian learner of option effects loses 0.043 at best, even with its prior and noise tuned on the target regimes. Two learners that infer the banned options lose 0.051 and 0.047, and a version of the heuristic with its parameters chosen on the other constraint regimes ties it at 0.018. None of the four learned designs beats the heuristic at a budget of two. With a single screening, two of the learners are ahead (0.071 against 0.090). Other designs remain untried.</p>
+  <p>The figure below puts these numbers on one scale. Without constraints, the measured advantages of revised procedures over memory are 0.01–0.02 in pass rate (+0.008 and +0.017 in sample, +0.022 on hold-out worlds), and memory loses at most 0.017 in a new regime. Under constraints memory loses up to 0.10, using the constraint gains 0.09 on hold-out worlds, and learning on top of a hand-written rule adds 0.003. Later acquisitions reach +0.058 once, but the fixed chain found that gain itself.</p>
+  <figure><a class="zoom" href="assets/verdict.png" style="max-width:760px"><img src="assets/verdict.png" width="1349" height="1042" loading="lazy" alt="Dot chart of 21 effects in pass rate, none reaching the 0.1 line: later acquisitions +0.006 to +0.058, revised procedures over memory +0.008 to +0.022, constraint procedures +0.092 and +0.089, model over rule +0.003, hidden-constraint learner minus heuristic −0.024, memory losses 0 to 0.046"></a><figcaption>Effects in the evaluator on one scale of pass-rate difference. No point reaches the dashed line at 0.1 (condition C4); the grey band is evaluator noise, about two standard errors of one value. Blue: gains of the later acquisitions selected by the fixed chain, re-measured on hold-out worlds; the first acquisitions (+0.167 under the standard limit, +0.053 with 36 selections) are off this figure. Orange: advantage of a revised procedure over fixed <em>I<sub>0</sub></em> + memory, or of a learned procedure over a hand-written one; the hidden-constraint row is the tuned learner against the heuristic at budget 2. Green: loss when the two best remembered libraries are re-screened in a new regime. The legend says "free to new regime", but the direction differs by row: for friction 0.3, clutter and the two budget rows it is the worse of the two directions, and for friction 0.6 it is from 1.2 to 0.6. For the constraint rows it is the free-to-constrained direction; the figure above shows the worse direction, where the loss reaches 0.10. Rows marked hold-out re-measure candidates chosen in sample; the others are in-sample values. None is an upper bound.</figcaption></figure>
 
   <div class="note">
-    <p><strong>In one sentence:</strong> every gain we found was either a one-off acquisition that a fixed procedure finds, or reachable by engineering.</p>
+    <p><strong>In one sentence:</strong> in the spaces and regimes we tested, every gain we found was either a one-off acquisition that a fixed procedure finds, or reachable by engineering.</p>
   </div>
 
   <h3>A physics smoke test of slopes</h3>
-  <p>The blind locomotion policy walks up to a 5° incline without falling, travels 19–35&nbsp;% farther uphill, and falls walking up 10°. An offline proxy showed that a slope regime would not break memory either, so its calibration was not run.</p>
-  <figure><img src="assets/slope-smoke.png" alt="Slope smoke test"><figcaption>Distance, lateral drift and peak tilt for four commands on 0°, 2.5°, 5° and 10° slopes. One run per command; physics is deterministic in the command sequence.</figcaption></figure>
+  <p>The blind locomotion policy walks up to a 5° incline without falling, travels 19–35&nbsp;% farther uphill, and falls walking up 10°. An offline proxy (motion along the slope ×1.3, which overstates arcs: they measured ×1.06 to ×1.20) showed that a slope regime would not break memory either (rank correlation 0.87 against a ceiling of 0.96; memory loss 0.004 at budget 2), so its calibration, about 10–12 GPU-hours, was not run.</p>
+  <figure><a class="zoom" href="assets/slope-smoke.png"><img src="assets/slope-smoke.png" width="1800" height="540" loading="lazy" alt="Distance and peak tilt for four commands, and lateral drift for forward and reverse, on 0, 2.5, 5 and 10 degree slopes"></a><figcaption>Distance and peak tilt for four commands, and lateral drift for the two straight commands, on 0°, 2.5°, 5° and 10° slopes. One run per command; physics is deterministic in the command sequence.</figcaption></figure>
+</div></section>
 
-  <h3>What this does not show</h3>
+<section id="limits"><div class="wrap">
+  <h2>What this does not show</h2>
   <ul>
     <li>It does not show that recursive self-improvement is impossible for robots.</li>
-    <li>The only child-versus-control comparison run in physics had 6 worlds; most claims are at evaluator level.</li>
-    <li>Executions were recorded on flat ground away from obstacles, and the planner has a privileged map.</li>
-    <li>A 40-world physics round would flag a 0.1 difference only about a third of the time.</li>
+    <li>The only child-versus-control comparison run in physics (M3) had 6 worlds, and v4 never produced a child, so neither can exclude small effects. Most claims are at evaluator level.</li>
+    <li>One evaluator pass rate has a standard error of about 0.03, which bounds what the offline analysis can resolve.</li>
+    <li>The effects in the summary figure are values of candidates that were selected, several of them measured in sample. None is an upper bound.</li>
+    <li>A 40-world physics round would flag a 0.1 difference at most about a third of the time (37&nbsp;% with no losses).</li>
+    <li>Whether headroom renews across generations under constraints was not tested. With hidden constraints the comparison covers four learned designs at a budget of two; with one screening a learned design does better (0.071 against 0.090), and other designs remain untried.</li>
+    <li>The hand-rule comparison on fresh worlds (5 wins, no loss; p = 1/32) was reported, not a gate: that round had no child, six contrasts were computed and no correction was applied.</li>
+    <li>In the 12-world physics check of the calibrated options, one world (c2w00) was cut off by the wall-clock limit in both arms. Both were predicted to fail and are counted as failures; without that world the result is 8 vs 5 of 11.</li>
+    <li>Executions were recorded on flat ground away from obstacles, the planner has a privileged map, and everything is simulated.</li>
   </ul>
 </div></section>
 
 <section id="literature"><div class="wrap">
   <h2>How this compares with recent work</h2>
-  <p>A survey of 2024–2026 papers found that robot "self-improvement" almost always means a fixed improver repeatedly modifying an artifact: policy weights, reward code, policy code, skill libraries, imagined data, curricula or simulation parameters. The one verified robot case where the improver rewrites itself (Hyperagents, simulated quadruped reward design) beats a frozen improver with the same archive, but not the hand-tailored baseline. The best-controlled software study reports a null result on whether the self-improved agent is a better improver.</p>
-  <p>Our negative result matches that pattern. Two of our controls are rare in this literature: a hand-written arm at every comparison, and tests of whether remembered solutions transfer across regimes.</p>
+  <p>Our own survey of 2024–2026 papers (unpublished notes) found that robot "self-improvement" almost always means a fixed improver repeatedly modifying an artifact: policy weights, reward code, policy code, skill libraries, imagined data, curricula or simulation parameters. The one robot case we checked at source where the improver rewrites itself and is compared with a frozen copy is Hyperagents <a href="#ref-2">[2]</a>, in simulated quadruped reward design. It significantly outperforms a frozen improver that keeps the same archive (median held-out score 0.372 against 0.213 over five runs, p &lt; 0.05). Its median is also above a DGM whose instruction-generation step was customised by hand for the task (DGM-custom, 0.348, CI 0.305–0.385), but that difference is not statistically significant. The paper also reports it above the default reward function (0.348) without a test. A 2026 review <a href="#ref-5">[5]</a> names further robot systems whose improver's knowledge or tools change; we did not check these at source. The review concludes that physical studies have not yet isolated a gain attributable to recursion.</p>
+  <p>AIDE² <a href="#ref-3">[3]</a>, the best-controlled software study we found, ran an equal-budget test of whether the self-improved agent is a better improver: 0.780 against 0.782 with three seeds per arm, which the authors call inconclusive; they do not claim that it is the better improver. In an embodied architecture-search study <a href="#ref-4">[4]</a>, the three gains found on search episodes for one navigation agent (MapGPT) held on held-out episodes, three other gains were within noise and one reversed; the gains that held came mostly from small observation-processing edits.</p>
+  <p>Our negative result is in line with the null and non-significant parts of that picture. What our design adds is uncommon in this literature. Every handoff had to beat a hand-written repair as well as the fixed first-generation improver with the same memory; the closest analogues are DGM-custom in Hyperagents and AIDE_human in AIDE². And we tested directly whether a change of regime reorders the remembered solutions, against a noise ceiling for each pair of regimes. Transfer of stored agents and skill libraries is itself tested in several of these papers (DGM <a href="#ref-1">[1]</a> across benchmarks and models; SEAR <a href="#ref-7">[7]</a> with an inherited skill library), and Hyperagents transfers a frozen improver to a new domain.</p>
   <div class="two">
-    <figure><img src="assets/fig2_frozen_improver_controls.png" alt="Frozen-improver controls in the literature"><figcaption>Frozen-improver controls reported by DGM, Hyperagents and AIDE². Numbers are the authors' own.</figcaption></figure>
-    <figure><img src="assets/fig3_held_out_and_hand_rules.png" alt="Held-out shrinkage and hand rules"><figcaption>Left: search-set gains shrinking on held-out episodes in an embodied architecture-search study. Middle and right: our hand-rule and hidden-constraint controls.</figcaption></figure>
+    <figure><a class="zoom" href="assets/fig2_frozen_improver_controls.png"><img src="assets/fig2_frozen_improver_controls.png" width="2125" height="714" loading="lazy" alt="Three panels. DGM, Table 1: the full system scores 50.0% on SWE-bench and 38.0% on Polyglot, the frozen-improver arm 39.0% and 28.0%, the no-archive arm 23.0% and 14.0%. Hyperagents (DGM-H) quadruped reward design, median of 5 runs: DGM-H 0.372, DGM-custom (hand-customised) 0.348, DGM-H with a frozen improver 0.213, without archive 0.116, original DGM 0.0, initial agent 0.060; the default reward function also scores 0.348. AIDE²: the incumbent rises from 0.703 to 0.778 against 0.749 for AIDE_human; the ignition test gives 0.780 with the self-improved outer loop and 0.782 with the AIDE_human outer loop."></a><figcaption>Controls that separate recursion from accumulation: a frozen improver with the same archive (DGM <a href="#ref-1">[1]</a>, Hyperagents <a href="#ref-2">[2]</a>) and an equal-budget ignition test (AIDE² <a href="#ref-3">[3]</a>: a self-improved outer loop against a human-engineered one, 0.780 vs 0.782). In the middle panel DGM-H is the Hyperagents system, and the 0.348 row is DGM-custom, a DGM whose instruction generation was customised by hand; the default reward function also scores 0.348 (dotted line). Numbers are the authors' own.</figcaption></figure>
+    <figure><a class="zoom" href="assets/fig3_held_out_and_hand_rules.png"><img src="assets/fig3_held_out_and_hand_rules.png" width="2125" height="714" loading="lazy" alt="Held-out re-scoring in the literature, and our hand-rule controls. Left: gain over the published method on search episodes, then on held-out episodes, in an embodied architecture-search study: MapGPT ADAS +2.2 to +5.1, AFlow +7.6 to +6.6, KDLoop +7.1 to +5.6; SmartWay ADAS +4.0 to −9.0, KDLoop +1.3 to +0.3; ExploreEQA AFlow +4.7 to +4.0, KDLoop +3.0 to +3.3. Middle: this project with the constraint described (no 4 s reverse, budget 2, hold-out): learned constraint model +0.092 and hand-written rule +0.089 over fixed improver plus memory, both below the 0.1 line. Right: constraint hidden: mean loss 0.047 for memory only, 0.018 for the hand-written heuristic, and 0.043, 0.051, 0.047 and 0.018 for four learned designs."></a><figcaption>Left: gains over the published method on search episodes and on held-out episodes in an embodied architecture-search study (Zhou et al. <a href="#ref-4">[4]</a>). The three MapGPT gains hold on held-out episodes (+5.1 to +6.6 points), three others have confidence intervals that include zero, and one reverses from +4.0 to −9.0. Middle and right: our hand-rule and hidden-constraint controls. The dashed line at 0.1 is about the smallest difference one 40-world round could flag, and such a round would flag it at most about a third of the time.</figcaption></figure>
   </div>
-  <p style="color:var(--muted);font-size:15px">Literature numbers are self-reported by the cited papers; some sources were read only as abstracts. We found no independent replications.</p>
+  <p class="aside">Literature numbers are self-reported by the cited papers; some sources were read only as abstracts. We found no independent replications. The survey is the author's own and is not published.</p>
 </div></section>
 
 <section id="next"><div class="wrap">
   <h2>What would make a positive test possible</h2>
-  <p>Recursion has been measured only where the modification space is open-ended code, the improver is a language model, and runs last 80–100 iterations. Our space, a choice of nine motion options, saturated after one step.</p>
-  <p>The next design keeps the evaluator and every control, and changes one thing: an LLM coding agent rewrites the planner's selection policy as code. There is headroom for it: the best fixed library passes 0.57 of three-visit worlds, while picking the best library per world would pass 0.78. The design fixes its conditions and kill criteria before any run, and treats physics as a validity check, since the handoff claim would be an evaluator-level claim.</p>
+  <p>The positive frozen-improver comparisons we found (DGM <a href="#ref-1">[1]</a>, Hyperagents <a href="#ref-2">[2]</a>) come from settings where the modification space is open-ended code, the improver is a language model, and runs last 80–100 iterations. STOP <a href="#ref-6">[6]</a>, also language-model-written code, reports an improver that beats its seed after one to three rounds of self-improvement with GPT-4, but it is compared with the seed, not with a frozen-improver control. Our space, a choice of nine motion options, saturated after one step.</p>
+  <p>The next design keeps the evaluator and every control, and changes one thing: an LLM coding agent rewrites the planner's selection policy as code. There may be headroom for it, but it has not been shown. On the 120 three-visit development worlds, the best of 40 fixed libraries passes 0.57, and picking the best library separately for each world would pass 0.78. Both figures are in-sample maxima over two draws per library and world. The second is an optimistic envelope, a maximum over noisy values, and noise alone pushes it up. The design's first step therefore measures headroom without an LLM, against an oracle-style bound from deeper search over all 15 options, and stops if a hand-written planner comes within 0.05 of that bound. The design fixes its conditions and kill criteria before any run and treats physics as a validity check, since the handoff claim would be an evaluator-level claim. It is a draft, and nothing in it has been run.</p>
   <p>The most likely outcome is still that the hand-written arm ties. That would be a stronger negative result than this one, because that system could have shown recursion.</p>
 </div></section>
 
 <section id="reproduce"><div class="wrap">
-  <h2>Reproduce the report</h2>
-  <p>In the project folder, the report rebuilds from stored results with one command. It runs no physics and no evaluator rollouts, redraws the figures, rebuilds the PDF, and checks 16 numbers quoted in the text against the data.</p>
+  <h2>Reproducing the report</h2>
+  <p>The simulator code, evaluator and analysis scripts are in the course project folder, which is not public yet, so the command below cannot be run from the public repository today. What you can check now is the <a href="assets/final-report.pdf">report PDF</a> and the data behind the demos, in the <a href="https://github.com/Edwardwang66/planner-rsi-g1/tree/main/data">data/ folder</a> of this page's repository. In the project folder, the report rebuilds from stored results with one command. It runs no physics and no evaluator rollouts, redraws the figures, rebuilds the PDF, and runs 16 checks of numbers quoted in the text against the data.</p>
   <pre><code>python -B tmp/pdfs/final_20261112/reproduce.py</code></pre>
   <div class="tablewrap"><table>
-    <thead><tr><th>What</th><th>Where</th></tr></thead>
+    <thead><tr><th>What</th><th>Where</th><th>Public</th></tr></thead>
     <tbody>
-      <tr><td>Final report</td><td><a href="assets/final-report.pdf">final-report.pdf</a></td></tr>
-      <tr><td>Summary of the result</td><td><code>docs/research/2026-11-12-rsi-route-final.md</code></td></tr>
-      <tr><td>Every regime test</td><td><code>docs/superpowers/specs/2026-11-12-v6-sketch.md</code></td></tr>
-      <tr><td>Evaluator and analysis scripts</td><td><code>tmp/robot_checks/v5_*.py</code>, <code>v6_*.py</code></td></tr>
-      <tr><td>Result data</td><td><code>output/robot_rsi/v5_calibration/*.json</code></td></tr>
-      <tr><td>Next design (draft)</td><td><code>docs/superpowers/specs/2026-11-24-v6-llm-planner-code-design-draft.md</code></td></tr>
+      <tr><td>Final report</td><td><a href="assets/final-report.pdf">final-report.pdf</a></td><td>yes</td></tr>
+      <tr><td>Data behind the demos</td><td><a href="https://github.com/Edwardwang66/planner-rsi-g1/tree/main/data">data/</a> in this page's repository</td><td>yes</td></tr>
+      <tr><td>Summary of the result</td><td><code>docs/research/2026-11-12-rsi-route-final.md</code></td><td>not yet</td></tr>
+      <tr><td>Every regime test</td><td><code>docs/superpowers/specs/2026-11-12-v6-sketch.md</code>, <code>2026-11-12-v6-environment-regimes-note.md</code></td><td>not yet</td></tr>
+      <tr><td>Evaluator and analysis scripts</td><td><code>tmp/robot_checks/v5_*.py</code>, <code>v6_*.py</code></td><td>not yet</td></tr>
+      <tr><td>Result data</td><td><code>output/robot_rsi/v5_calibration/*.json</code></td><td>not yet</td></tr>
+      <tr><td>Next design (draft)</td><td><code>docs/superpowers/specs/2026-11-24-v6-llm-planner-code-design-draft.md</code></td><td>not yet</td></tr>
     </tbody>
   </table></div>
 
   <h3>Code and data</h3>
-  <p>This repository holds the page, the report and the data behind the demos. The simulator code, evaluator and analysis scripts named above live in the course project folder, which is not public yet; the paths are given so the work can be located when it is released.</p>
+  <p><a href="https://github.com/Edwardwang66/planner-rsi-g1">This page's repository</a> holds the page, the report and the data behind the demos; the paths above are given so the rest can be located when it is released. The demo data were exported from the experiment logs by three scripts kept with the experiments. Questions and corrections: <a href="https://github.com/Edwardwang66/planner-rsi-g1/issues">open an issue on the repository</a>.</p>
   <h3>Cite</h3>
 <pre><code>@misc{wang2026plannerrsi,
-  title  = {Does a Planner's Improver Improve Itself? Controlled Tests of
-            Recursive Self-Improvement on a Simulated Humanoid},
-  author = {Wang, Edward},
-  year   = {2026},
-  note   = {ECE 285 course project, UC San Diego},
-  url    = {https://edwardwang66.github.io/planner-rsi-g1/}
+  title        = {Does a Planner's Improver Improve Itself? Three Designs for
+                  Recursive Self-Improvement in Humanoid Navigation, and Why
+                  No Handoff Was Detectable},
+  author       = {Wang, Edward},
+  year         = {2026},
+  howpublished = {Project page and report},
+  note         = {ECE 285 course project, UC San Diego},
+  url          = {https://edwardwang66.github.io/planner-rsi-g1/}
 }</code></pre>
 </div></section>
 
+<section id="references"><div class="wrap">
+  <h2>References</h2>
+  <ol class="refs">
+    <li id="ref-1">J. Zhang, S. Hu, C. Lu, R. Lange, J. Clune. Darwin Gödel Machine: Open-ended evolution of self-improving agents. <a href="https://arxiv.org/abs/2505.22954">arXiv:2505.22954</a>, 2025.</li>
+    <li id="ref-2">J. Zhang, B. Zhao, W. Yang, J. Foerster, J. Clune, M. Jiang, S. Devlin, T. Shavrina. Hyperagents. <a href="https://arxiv.org/abs/2603.19461">arXiv:2603.19461</a>, 2026.</li>
+    <li id="ref-3">D. Srikanth, B. Zhao, D. Xu, Y. Wu, Z. Jiang. Recursive self-improvement of AI research agents (AIDE²). <a href="https://arxiv.org/abs/2609.26457">arXiv:2609.26457</a>, 2026.</li>
+    <li id="ref-4">J. Zhou, S. Lin, J. Li, S. Fu, G. Zhou, Q. Wu. Automating the design of embodied agent architectures. <a href="https://arxiv.org/abs/2606.30111">arXiv:2606.30111</a>, 2026.</li>
+    <li id="ref-5">M. Luo et al. Toward recursive self-improvement in physical AI. <a href="https://arxiv.org/abs/2610.29677">arXiv:2610.29677</a>, 2026.</li>
+    <li id="ref-6">E. Zelikman, E. Lorch, L. Mackey, A. T. Kalai. Self-Taught Optimizer (STOP): Recursively self-improving code generation. <a href="https://arxiv.org/abs/2310.02304">arXiv:2310.02304</a>, 2023.</li>
+    <li id="ref-7">X. Wang et al. SEAR: Self-evolving agentic robotics. <a href="https://arxiv.org/abs/2610.18792">arXiv:2610.18792</a>, 2026.</li>
+    <li id="ref-8">M. Mittal et al. Isaac Lab: A GPU-accelerated simulation framework for multi-modal robot learning. <a href="https://arxiv.org/abs/2511.04831">arXiv:2511.04831</a>, 2025.</li>
+    <li id="ref-9">Unitree Robotics. <a href="https://github.com/unitreerobotics/unitree_sim_isaaclab">unitree_sim_isaaclab</a> and its asset dataset <a href="https://huggingface.co/datasets/unitreerobotics/unitree_sim_isaaclab_usds">unitree_sim_isaaclab_usds</a> (the G1 model and locomotion policy; Apache License 2.0), 2025.</li>
+  </ol>
+  <p class="aside">The report's full reference list is in the <a href="assets/final-report.pdf">PDF</a>.</p>
+</div></section>
+
 <footer><div class="wrap">
-  Simulated Unitree G1 in Isaac Sim 5.1 / Isaac Lab, with the official Unitree locomotion policy, frozen. All experiments are in simulation. The 3D view uses Unitree's published G1 model, decimated for the web.
+  <p>Simulated Unitree G1 in <a href="https://github.com/isaac-sim/IsaacSim">Isaac Sim</a> 5.1 / <a href="https://github.com/isaac-sim/IsaacLab">Isaac Lab</a> (Mittal et al., <a href="https://arxiv.org/abs/2511.04831">arXiv:2511.04831</a>), with the frozen locomotion policy and G1 model that Unitree distributes for <a href="https://github.com/unitreerobotics/unitree_sim_isaaclab">unitree_sim_isaaclab</a> (<a href="https://huggingface.co/datasets/unitreerobotics/unitree_sim_isaaclab_usds">asset dataset</a>, Apache-2.0). All experiments are in simulation. The 3D view uses that G1 model, modified (decimated) for the web, and the robot renders are drawn from it.</p>
+  <p>Robot model © Unitree Robotics, Apache License 2.0 (see <a href="NOTICE.txt">NOTICE.txt</a>). This page is an independent course project, not affiliated with or endorsed by Unitree Robotics or NVIDIA.</p>
+  <p>Questions and corrections: <a href="https://github.com/Edwardwang66/planner-rsi-g1/issues">open an issue on the repository</a>. Report dated November 12, 2026, revised November 30, 2026 (related work, references, credits and one rounding in Figure 8; results unchanged); page first published November 24, 2026.</p>
 </div></footer>
 
-<div id="lightbox" role="dialog" aria-label="Enlarged figure"><img alt=""></div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure" tabindex="-1"><img alt=""></div>
 <script>
 (function(){
-  var box=document.getElementById('lightbox'),big=box.querySelector('img');
-  document.querySelectorAll('figure img').forEach(function(im){
-    im.addEventListener('click',function(){big.src=im.src;big.alt=im.alt;box.style.display='flex';});
+  var box=document.getElementById('lightbox'),big=box.querySelector('img'),last=null;
+  document.querySelectorAll('figure a.zoom').forEach(function(a){
+    a.addEventListener('click',function(e){
+      if(innerWidth<=820)return;
+      e.preventDefault();last=a;
+      var im=a.querySelector('img');
+      big.src=a.getAttribute('href');big.alt=im?im.alt:'';box.style.display='flex';box.focus();
+    });
   });
-  function close(){box.style.display='none';big.src='';}
+  function close(){if(box.style.display!=='flex')return;box.style.display='none';big.src='';if(last)last.focus();}
   box.addEventListener('click',close);
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+})();
+</script>
+<script>
+/* A deep link (#section): jump to it again once the page and the demos have loaded, unless the reader has started
+   scrolling; then turn on smooth scrolling for the in-page links. */
+(function(){
+  var moved=false;
+  ["wheel","touchstart","keydown","mousedown"].forEach(function(t){addEventListener(t,function(){moved=true;},{once:true,passive:true});});
+  function jump(){var id=decodeURIComponent(location.hash.slice(1)),el=id&&document.getElementById(id);if(el&&!moved)el.scrollIntoView();}
+  addEventListener("load",function(){jump();setTimeout(function(){jump();document.documentElement.classList.add("smooth");},800);});
 })();
 </script>
 <script src="demos.js" defer></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="robot3d.js"></script>
+<script>addEventListener('load',function(){if(!window.__r3ok){var l=document.getElementById('r3-loading');if(l)l.innerHTML='<span class="r3-msg">The 3D view could not start in this browser. The <a href="#demo-replay">2D replay below</a> shows the same attempts from above.</span>';}});</script>
 </body>
 </html>

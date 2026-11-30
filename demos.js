@@ -9,8 +9,13 @@ const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const redraws = [];
-if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => redraws.forEach(f => f()));
+const watch = (q, f) => { if (!q) return; if (q.addEventListener) q.addEventListener('change', f); else if (q.addListener) q.addListener(f); };
+if (window.matchMedia) watch(matchMedia('(prefers-color-scheme: dark)'), () => redraws.forEach(f => f()));
+/* Phones: larger chart text (demos.css) needs wider margins and shorter axis labels. */
+const narrowQ = window.matchMedia ? matchMedia('(max-width: 480px)') : null;
+const narrow = () => !!(narrowQ && narrowQ.matches);
 
 /* ---------- arena: a top view in metres, y up ---------- */
 class Arena {
@@ -52,27 +57,40 @@ class Arena {
     });
     g.fillStyle = muted; g.font = `${11 * d}px "Segoe UI",system-ui,sans-serif`; g.textAlign = 'right'; g.fillText('grid: 1 m', W - 8 * d, 12 * d);
   }
-  line(pts, n, color, width, dash) {
-    if (n < 2) return; const g = this.g; g.beginPath(); g.moveTo(this.X(pts[0]), this.Y(pts[1]));
+  /* Polyline through the first n points of pts (x, y pairs), optionally ending at `tail`, in one stroke so a dash pattern runs on. */
+  line(pts, n, color, width, dash, tail) {
+    if (n < 1 || (n < 2 && !tail)) return; const g = this.g; g.beginPath(); g.moveTo(this.X(pts[0]), this.Y(pts[1]));
     for (let i = 1; i < n; i++) g.lineTo(this.X(pts[2 * i]), this.Y(pts[2 * i + 1]));
+    if (tail) g.lineTo(this.X(tail[0]), this.Y(tail[1]));
     g.strokeStyle = color; g.lineWidth = width * this.d; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(dash ? dash.map(v => v * this.d) : []); g.stroke(); g.setLineDash([]);
   }
   robot(x, y, yaw, color) {
     const g = this.g, d = this.d, r = Math.max(.17 * this.s, 6 * d), cx = this.X(x), cy = this.Y(y);
     g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.fillStyle = color; g.fill(); g.lineWidth = 2 * d; g.strokeStyle = cssVar('--stage'); g.stroke();
     g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(yaw) * r * 1.7, cy - Math.sin(yaw) * r * 1.7); g.strokeStyle = color; g.lineWidth = 3 * d; g.lineCap = 'round'; g.stroke();
+    return r;
+  }
+  /* Text with a halo in the stage colour, so it stays legible over tracks and obstacles. */
+  text(s, x, y, align, color) {
+    const g = this.g, d = this.d; g.font = `600 ${11.5 * d}px "Segoe UI",system-ui,sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 3.5 * d; g.strokeStyle = cssVar('--stage'); g.strokeText(s, x, y); g.fillStyle = color || cssVar('--ink'); g.fillText(s, x, y);
   }
 }
 
-/* ---------- 1. replay of logged attempts ---------- */
+/* ---------- demo 2: replay of logged attempts, seen from above (demo 1, the 3D replay, is robot3d.js) ---------- */
 function replay(index) {
   const root = $('#demo-replay'); if (!root) return;
-  const arena = new Arena($('#rp-canvas')), sel = $('#rp-world'), seek = $('#rp-seek'), playBtn = $('#rp-play'), timeOut = $('#rp-time'), lanes = $('#rp-lanes');
+  const arena = new Arena($('#rp-canvas')), sel = $('#rp-world'), seek = $('#rp-seek'), playBtn = $('#rp-play'), timeOut = $('#rp-time'), lanes = $('#rp-lanes'), note = $('#rp-note');
   const VAR = { frozen: '--arm-frozen', richer: '--arm-richer', A2: '--arm-richer', fixed_i0: '--arm-fixed', search: '--arm-search', vocab: '--arm-vocab' };
+  /* Second cue besides colour: the two learned-rule planners draw dashed and dotted tracks, and every robot carries a short name. */
+  const DASH = { fixed_i0: [8, 6], search: [0.1, 5] };
+  const SHORT = { frozen: 'Frozen', richer: 'A2 rules', fixed_i0: 'Gen. 0', search: 'Search', A2: 'A2 rules', vocab: 'Long options' };
+  const swatch = arm => arm === 'search' ? `repeating-linear-gradient(90deg,var(${VAR[arm]}) 0 3px,transparent 3px 6px)`
+    : DASH[arm] ? `repeating-linear-gradient(90deg,var(${VAR[arm]}) 0 7px,transparent 7px 10px)` : `var(${VAR[arm]})`;
   const ORDER = { frozen: 0, richer: 1, fixed_i0: 2, search: 3, A2: 0, vocab: 1 };
   const FAMILY = { reach_region: '1 goal', ordered_two_visits: '2 ordered goals' };
   const WHY = { selection_cap: 'ran out of selections', clearance_stop_latched: 'held by the clearance guard', admission_clearance: 'held by the clearance guard' };
-  const cache = {}; let group = 'fresh', world = null, t = 0, T = 1, playing = false, last = 0, started = false, playhead = null;
+  const cache = {}; let group = 'fresh', shownGroup = 'fresh', world = null, t = 0, T = 1, playing = false, last = 0, started = false, playhead = null;
 
   function fill() {
     sel.textContent = '';
@@ -93,40 +111,69 @@ function replay(index) {
         a.end = a.passed && a.time != null ? a.time : a.t0 + (n - 1) * a.dt; a.show = true;
       });
       return w;
-    }));
-    return p.then(w => { if (sel.value !== id) return; world = w; T = Math.max.apply(null, w.arms.map(a => a.end)); t = 0; seek.max = T.toFixed(1); build(); draw(); });
+    }).catch(e => { delete cache[id]; throw e; }));   // a failed fetch is retried the next time the world is chosen
+    /* The slider's last position (step 0.2) must reach the latest end time, so round up; the input handler clamps to T. */
+    return p.then(w => { if (sel.value !== id) return; world = w; shownGroup = group; T = Math.max.apply(null, w.arms.map(a => a.end)); t = 0; seek.max = (Math.ceil(T * 5) / 5).toFixed(1); build(); draw(); });
+  }
+  /* A world failed to load. Keep the selector on the world that is still shown; if an experiment button switched the list,
+     switch it back, since choosing the already selected option again would fire no change event. */
+  function failed(id) {
+    let msg = `World ${id} could not be loaded. Choose it again, or use the arrows, to retry.`;
+    if (world && group !== shownGroup) {
+      const btn = $$('[data-group]', root).find(x => x.dataset.group === group);
+      msg = `World ${id} could not be loaded, so the previous experiment is still shown. Press "${btn ? btn.textContent.trim() : group}" again to retry.`;
+      group = shownGroup; $$('[data-group]', root).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.group === group))); fill();
+    }
+    if (world && sel.options && Array.from(sel.options).some(o => o.value === world.id)) sel.value = world.id;
+    note.textContent = msg;
+  }
+  function status(a) {
+    const n = a.sel.length;
+    let s = a.passed ? `reached every goal in ${a.time.toFixed(1)} s with ${plural(n, 'selection')}` : a.held === 'selection_cap' ? `used all ${n} selections without finishing` : `${WHY[a.held] || 'stopped'} after ${plural(n, 'selection')}`;
+    if (a.stop === 'wall_deadline') s += `. The run then hit the wall-clock limit (the machine's GPU was shared) at ${a.end.toFixed(0)} of 135 simulated seconds, so this attempt is censored: the validation notes call this world inconclusive, and the 8 vs 5 count scores it as a fail.`;
+    return s;
   }
   function build() {
     const box = $('#rp-arms'); box.textContent = ''; lanes.textContent = '';
+    const names = el('div', 'lane-names'), tracks = el('div', 'lane-tracks');
     world.arms.forEach(a => {
       const row = el('label', 'arm'), cb = el('input'); cb.type = 'checkbox'; cb.checked = true;
       cb.addEventListener('change', () => { a.show = cb.checked; draw(); });
-      const name = el('span', 'name'), sw = el('span', 'sw'); sw.style.background = `var(${VAR[a.arm]})`;
+      const name = el('span', 'name'), sw = el('span', 'sw'); sw.style.background = swatch(a.arm);
       name.append(sw, document.createTextNode(a.label), el('span', 'badge ' + (a.passed ? 'pass' : 'fail'), a.passed ? 'passed' : 'failed'));
-      const n = a.sel.length, meta = el('span', 'meta', a.passed ? `reached every goal in ${a.time.toFixed(1)} s with ${n} selections` : a.held === 'selection_cap' ? `used all ${n} selections without finishing` : `${WHY[a.held] || 'stopped'} after ${n} selection${n === 1 ? '' : 's'}`);
+      const meta = el('span', 'meta', status(a));
       a.now = el('span', 'meta'); meta.append(document.createElement('br'), a.now); row.append(cb, name, meta); box.appendChild(row);
+      names.appendChild(el('span', null, SHORT[a.arm] || a.label));
       const lane = el('div', 'lane'); lane.title = a.label;
       a.sel.forEach(s => { const i = el('i'); i.style.left = (100 * s[0] / T) + '%'; i.style.background = `var(${VAR[a.arm]})`; lane.appendChild(i); });
-      const b = el('b'); b.style.left = (100 * a.end / T) + '%'; b.style.background = `var(${VAR[a.arm]})`; lane.appendChild(b); lanes.appendChild(lane);
+      const b = el('b'); b.style.left = (100 * a.end / T) + '%'; b.style.background = `var(${VAR[a.arm]})`; lane.appendChild(b); tracks.appendChild(lane);
     });
-    playhead = el('div', 'playhead'); lanes.appendChild(playhead);
+    playhead = el('div', 'playhead'); tracks.appendChild(playhead); lanes.append(names, tracks);
     const groups = {}; world.arms.forEach(a => { const k = a.sel.map(s => s[1]).join(','); (groups[k] = groups[k] || []).push(a.label); });
     const same = Object.values(groups).filter(g => g.length > 1).map(g => g.join(' and '));
-    $('#rp-note').textContent = same.length ? `Same options chosen, so the tracks coincide: ${same.join('; ')}.` : '';
+    note.textContent = same.length ? `Same options chosen, so the tracks coincide: ${same.join('; ')}.` : '';
   }
   function pose(a, time) {
     const n = a.x.length, k = Math.min(Math.max((time - a.t0) / a.dt, 0), n - 1), i = Math.min(Math.floor(k), n - 2 < 0 ? 0 : n - 2), f = n > 1 ? k - i : 0, j = Math.min(i + 1, n - 1);
     let dy = (a.yaw[j] - a.yaw[i]) / 100; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     return { x: (a.x[i] + (a.x[j] - a.x[i]) * f) / 100, y: (a.y[i] + (a.y[j] - a.y[i]) * f) / 100, yaw: a.yaw[i] / 100 + dy * f, n: i + 1 };
   }
-  function draw() {
-    if (!world) return; arena.base(world);
-    for (const a of world.arms) {
-      if (!a.show) continue; const c = cssVar(VAR[a.arm]), time = Math.min(t, a.end), p = pose(a, time);
-      arena.line(a.pts, p.n, c, 2.5); arena.g.beginPath(); arena.g.moveTo(arena.X(a.pts[2 * p.n - 2]), arena.Y(a.pts[2 * p.n - 1])); arena.g.lineTo(arena.X(p.x), arena.Y(p.y));
-      arena.g.strokeStyle = c; arena.g.lineWidth = 2.5 * arena.d; arena.g.stroke(); a.p = p;
+  /* Name each robot next to its disc; robots that sit on top of each other get stacked names. */
+  function labels(shown) {
+    const d = arena.d, W = arena.c.width, placed = [];
+    for (const a of shown) {
+      const x = arena.X(a.p.x), y = arena.Y(a.p.y), r = Math.max(.17 * arena.s, 6 * d), text = SHORT[a.arm] || a.label;
+      const k = placed.filter(q => Math.hypot(q[0] - x, q[1] - y) < 14 * d).length; placed.push([x, y]);
+      arena.g.font = `600 ${11.5 * d}px "Segoe UI",system-ui,sans-serif`;
+      const w = arena.g.measureText(text).width, right = x + r + 6 * d + w < W - 4 * d, ty = Math.min(Math.max(y - r + k * 14 * d, 9 * d), W - 9 * d);
+      arena.text(text, right ? x + r + 6 * d : x - r - 6 * d, ty, right ? 'left' : 'right');
     }
-    for (const a of world.arms) if (a.show) arena.robot(a.p.x, a.p.y, a.p.yaw, cssVar(VAR[a.arm]));
+  }
+  function draw() {
+    if (!world) return; arena.base(world); const shown = world.arms.filter(a => a.show);
+    for (const a of shown) { const time = Math.min(t, a.end), p = pose(a, time); arena.line(a.pts, p.n, cssVar(VAR[a.arm]), 2.5, DASH[a.arm], [p.x, p.y]); a.p = p; }
+    for (const a of shown) arena.robot(a.p.x, a.p.y, a.p.yaw, cssVar(VAR[a.arm]));
+    labels(shown);
     for (const a of world.arms) {
       let k = 0; while (k < a.sel.length && a.sel[k][0] <= t) k++;
       a.now.textContent = t >= a.end ? (a.passed ? 'done' : 'stopped') : k ? `selection ${k}: ${a.sel[k - 1][1]}` : 'standing, warm-up';
@@ -140,10 +187,11 @@ function replay(index) {
   }
   function play() { if (!world) return; if (t >= T) t = 0; playing = true; started = true; playBtn.textContent = 'Pause'; last = performance.now(); requestAnimationFrame(tick); }
   function pause() { playing = false; playBtn.textContent = t >= T ? 'Replay' : 'Play'; }
-  function choose() { const was = playing; pause(); load(sel.value).then(() => { if (was || started) play(); }); }
+  function choose() { const was = playing, id = sel.value; pause(); load(id).then(() => { if (was || started) play(); }).catch(e => { failed(id); if (window.console) console.error(e); }); }
 
   playBtn.addEventListener('click', () => playing ? pause() : play());
-  seek.addEventListener('input', () => { pause(); t = Number(seek.value); playBtn.textContent = 'Play'; draw(); });
+  /* The slider's last position is the end of the longest attempt exactly, so every row then reads done or stopped. */
+  seek.addEventListener('input', () => { pause(); const v = Number(seek.value); t = v >= Number(seek.max) ? T : Math.min(v, T); playBtn.textContent = t >= T ? 'Replay' : 'Play'; draw(); });
   sel.addEventListener('change', choose);
   $('#rp-prev').addEventListener('click', () => { sel.selectedIndex = (sel.selectedIndex + sel.options.length - 1) % sel.options.length; choose(); });
   $('#rp-next').addEventListener('click', () => { sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length; choose(); });
@@ -151,14 +199,15 @@ function replay(index) {
     group = b.dataset.group; $$('[data-group]', root).forEach(x => x.setAttribute('aria-pressed', String(x === b))); fill(); choose();
   }));
   arena.onresize = draw; redraws.push(draw); fill();
-  load(sel.value).then(() => {
+  const first = sel.value;
+  load(first).then(() => {
     if (reduced || !window.IntersectionObserver) return;
     const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && !started) { play(); io.disconnect(); } }, { threshold: .4 });
     io.observe(root);
-  });
+  }).catch(e => { failed(first); if (window.console) console.error(e); });
 }
 
-/* ---------- 2. playground: a simplified planner on measured executions ---------- */
+/* ---------- demo 3: playground, a simplified planner on measured executions ---------- */
 function playground(options, index) {
   const root = $('#demo-play'); if (!root) return;
   const arena = new Arena($('#pg-canvas')), status = $('#pg-status'), BASE9 = ['reverse_left', 'reverse_right', 'reverse_straight', 'forward_left', 'forward_right', 'forward_left_0p5s', 'forward_right_0p5s', 'forward_left_1p0s', 'forward_right_1p0s'];
@@ -168,7 +217,7 @@ function playground(options, index) {
     meas: { '1.2': o.measured['1.2'].map(m => ({ s: m.s, p: unpack(m.p) })), '0.3': o.measured['0.3'].map(m => ({ s: m.s, p: unpack(m.p) })) } }));
   const lib = new Set(BASE9);
   let world = { obstacles: [[1.5, .7, .7, 1.1], [-1.3, 1.9, 1.0, .6], [.5, -2.0, .9, .7], [-2.3, -.9, .6, 1.0]], goals: [[2.7, 1.7, .2], [-1.6, -2.5, .2]] };
-  let fields = null, sim = null, anim = 0, busy = false, drag = null, runCount = 0;
+  let fields = null, sim = null, anim = 0, busy = false, drag = null, runCount = 0, batchId = 0, kb = 0, focused = false;
 
   function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function inRect(x, y, m) {
@@ -245,9 +294,11 @@ function playground(options, index) {
   }
   function select(s) {
     if (s.n >= Number($('#pg-cap').value)) return finish(s, false, 'selection cap reached');
-    const o = plan(s.pose, s.gi, s.banned); if (!o) return finish(s, false, 'no option is clear of the obstacles');
-    const pool = o.meas[$('#pg-friction').value], e = pool[Math.floor(s.rand() * pool.length)];
-    s.n++; s.exec = { o, e, k: 0, origin: s.pose.slice(), c: Math.cos(s.pose[2]), s: Math.sin(s.pose[2]) };
+    const o = plan(s.pose, s.gi, s.banned);
+    /* No option left: either the stall rule banned the only one that was clear, or every option would touch an obstacle. */
+    if (!o) return finish(s, false, s.banned && plan(s.pose, s.gi, null) ? 'the stall rule left no other option' : 'no option is clear of the obstacles');
+    const pool = o.meas[$('#pg-friction').value], e = pool[Math.floor(s.rand() * pool.length)], g = world.goals[s.gi];
+    s.n++; s.exec = { o, e, k: 0, origin: s.pose.slice(), c: Math.cos(s.pose[2]), s: Math.sin(s.pose[2]), gi: s.gi, d0: Math.hypot(s.pose[0] - g[0], s.pose[1] - g[1]) };
   }
   function finish(s, pass, why) { s.done = true; s.pass = pass; s.why = why; s.exec = null; }
   /* Advance the running execution to sample `upto` (10 Hz). */
@@ -261,7 +312,10 @@ function playground(options, index) {
       if (s.gi < world.goals.length - 1 && Math.hypot(wx - g[0], wy - g[1]) <= g[2]) { s.visited[s.gi] = true; s.gi++; }
     }
     if (x.k > last) {
-      s.time += x.e.s; const moved = Math.hypot(s.pose[0] - x.origin[0], s.pose[1] - x.origin[1]); s.banned = $('#pg-rule').checked && moved < .03 ? x.o.name : null; s.exec = null;
+      /* Stalled, as in the study (glossary): the straight-line distance to the selection's goal fell by less than 3 cm.
+         A selection that reached its goal is never stalled. With the rule on, a stalled option may not be chosen next. */
+      const g0 = world.goals[x.gi], stalled = s.gi === x.gi && x.d0 - Math.hypot(s.pose[0] - g0[0], s.pose[1] - g0[1]) < .03;
+      s.time += x.e.s; s.banned = $('#pg-rule').checked && stalled ? x.o.name : null; s.exec = null;
       const g = world.goals[s.gi];
       if (s.gi === world.goals.length - 1 && Math.hypot(s.pose[0] - g[0], s.pose[1] - g[1]) <= g[2]) { s.visited[s.gi] = true; return finish(s, true, ''); }
       if (s.time > TIME_CAP) return finish(s, false, 'time limit reached');
@@ -269,8 +323,17 @@ function playground(options, index) {
   }
   function runToEnd(seed) { const s = start(seed); while (!s.done) { if (!s.exec) select(s); else advance(s, 1e9); } return s; }
 
+  const items = () => world.goals.concat(world.obstacles);
+  const itemName = k => k < world.goals.length ? `Goal ${k + 1}` : `Obstacle ${k - world.goals.length + 1}`;
   function draw() {
-    arena.base(world, sim ? sim.visited : null); if (!sim) { arena.robot(0, 0, 0, cssVar('--accent')); return; }
+    arena.base(world, sim ? sim.visited : null);
+    if (focused) {   // keyboard selection: a dashed ring around the goal or obstacle that the arrow keys move
+      const list = items(), it = list[kb % list.length], g = arena.g, d = arena.d; g.strokeStyle = cssVar('--ink'); g.lineWidth = 2 * d; g.setLineDash([4 * d, 3 * d]); g.beginPath();
+      if (kb % list.length < world.goals.length) g.arc(arena.X(it[0]), arena.Y(it[1]), Math.max(it[2] * arena.s, 6 * d) + 6 * d, 0, 2 * Math.PI);
+      else g.rect(arena.X(it[0] - it[2] / 2) - 5 * d, arena.Y(it[1] + it[3] / 2) - 5 * d, it[2] * arena.s + 10 * d, it[3] * arena.s + 10 * d);
+      g.stroke(); g.setLineDash([]);
+    }
+    if (!sim) { arena.robot(0, 0, 0, cssVar('--accent')); return; }
     if (sim.exec) {
       const x = sim.exec, nom = x.o.nom, pts = new Float32Array(2 * nom.length / 3);
       for (let k = 0; k < nom.length / 3; k++) { pts[2 * k] = x.origin[0] + x.c * nom[3 * k] - x.s * nom[3 * k + 1]; pts[2 * k + 1] = x.origin[1] + x.s * nom[3 * k] + x.c * nom[3 * k + 1]; }
@@ -280,13 +343,19 @@ function playground(options, index) {
   }
   function say(s) {
     status.textContent = '';
-    if (!s) { status.textContent = `${lib.size} options in the library. Press Run once.`; return; }
+    if (!s) { status.textContent = lib.size ? `${plural(lib.size, 'option')} in the library. Press Run once.` : 'Choose at least one option to run the planner.'; return; }
     if (!s.done) { status.textContent = s.exec ? `Selection ${s.n} of ${$('#pg-cap').value}: ${s.exec.o.name} · goal ${s.gi + 1} of ${world.goals.length} · dashed line: what the planner expects` : 'Planning…'; return; }
-    const g = world.goals[s.gi], d = Math.hypot(s.pose[0] - g[0], s.pose[1] - g[1]);
-    status.append(el('strong', s.pass ? 'pass' : 'fail', s.pass ? 'Passed' : 'Failed'), document.createTextNode(s.pass ? ` with ${s.n} selections in about ${Math.round(s.time)} s.` : `: ${s.why} after ${s.n} selections, ${d.toFixed(1)} m from goal ${s.gi + 1}.`));
+    const g = world.goals[s.gi], d = Math.hypot(s.pose[0] - g[0], s.pose[1] - g[1]), n = plural(s.n, 'selection');
+    status.append(el('strong', s.pass ? 'pass' : 'fail', s.pass ? 'Passed' : 'Failed'), document.createTextNode(s.pass ? ` with ${n} in about ${Math.round(s.time)} s.` : `: ${s.why} after ${n}, ${d.toFixed(1)} m from goal ${s.gi + 1}.`));
   }
   function stop() { cancelAnimationFrame(anim); anim = 0; }
-  function reset() { stop(); sim = null; fields = null; say(null); draw(); }
+  function idle() { $('#pg-run').disabled = !lib.size; $('#pg-batch').disabled = !lib.size; }
+  /* Every control that changes the world or the settings calls reset(); it also cancels a running batch, whose next chunk then returns. */
+  function reset() {
+    stop(); const cancelled = busy; if (busy) { busy = false; batchId++; }
+    sim = null; fields = null; idle(); say(null); draw();
+    if (cancelled) status.textContent = 'The 100 attempts stopped because a setting changed. ' + status.textContent;
+  }
   function runOnce() {
     if (busy || !lib.size) return; stop(); prepare(); sim = start(1000 + (++runCount)); let t0 = 0, pause = 0;
     const speed = reduced ? 1e6 : 60;   // samples per second: six times real time
@@ -299,13 +368,15 @@ function playground(options, index) {
     anim = requestAnimationFrame(frame);
   }
   function runBatch() {
-    if (busy || !lib.size) return; stop(); prepare(); busy = true; $('#pg-batch').disabled = true; $('#pg-run').disabled = true; let i = 0, pass = 0, lastSim = null; const total = 100;
+    if (busy || !lib.size) return; stop(); prepare(); busy = true; const my = ++batchId;
+    $('#pg-batch').disabled = true; $('#pg-run').disabled = true; let i = 0, pass = 0, lastSim = null; const total = 100;
     const chunk = () => {
+      if (my !== batchId) return;   // cancelled by reset()
       const until = performance.now() + 30;
       while (i < total && performance.now() < until) { lastSim = runToEnd(5000 + i); pass += lastSim.pass ? 1 : 0; i++; }
       status.textContent = `Running attempt ${i} of ${total}…`;
       if (i < total) { setTimeout(chunk, 0); return; }
-      busy = false; $('#pg-batch').disabled = false; $('#pg-run').disabled = false; sim = lastSim; draw();
+      busy = false; idle(); sim = lastSim; draw();
       status.textContent = ''; status.append(el('strong', null, `${pass} of ${total}`), document.createTextNode(' attempts passed in this world with these settings. The last one is drawn.'));
       const tr = el('tr'); [String(lib.size), $('#pg-cap').value, $('#pg-rule').checked ? 'on' : 'off', $('#pg-friction').value, `${pass} / ${total}`].forEach(v => tr.appendChild(el('td', null, v)));
       const body = $('#pg-log tbody'); body.insertBefore(tr, body.firstChild); while (body.children.length > 6) body.removeChild(body.lastChild);
@@ -333,50 +404,97 @@ function playground(options, index) {
 
   const grid = $('#pg-options');
   opts.forEach(o => {
-    const lab = el('label', o.isNew ? 'new' : ''), cb = el('input'); cb.type = 'checkbox'; cb.checked = lib.has(o.name); cb.value = o.name; lab.title = `${o.name}: ${o.pulse} s pulse`;
-    cb.addEventListener('change', () => { if (cb.checked) lib.add(o.name); else lib.delete(o.name); reset(); }); lab.append(cb, document.createTextNode(o.name)); grid.appendChild(lab);
+    const lab = el('label', o.isNew ? 'new' : ''), cb = el('input'); cb.type = 'checkbox'; cb.checked = lib.has(o.name); cb.value = o.name;
+    lab.title = `${o.name}: ${o.pulse} s pulse${o.isNew ? ', calibrated later in the study' : ''}`;
+    cb.addEventListener('change', () => { if (cb.checked) lib.add(o.name); else lib.delete(o.name); reset(); });
+    lab.append(cb, el('span', 'nm', o.name)); if (o.isNew) lab.appendChild(el('span', 'sr', ' (calibrated later)')); grid.appendChild(lab);
   });
   $$('[data-preset]', root).forEach(b => b.addEventListener('click', () => {
     const want = b.dataset.preset === 'all' ? opts.map(o => o.name) : b.dataset.preset === 'live' ? BASE9.filter(n => n.indexOf('0p5s') < 0) : BASE9;
     lib.clear(); want.forEach(n => lib.add(n)); $$('input', grid).forEach(cb => { cb.checked = lib.has(cb.value); }); reset();
   }));
-  index.forEach(w => { const o = el('option', null, `${w.id} (${w.goals} goal${w.goals > 1 ? 's' : ''}, ${w.obstacles} obstacles)`); o.value = w.id; $('#pg-load').appendChild(o); });
-  $('#pg-load').addEventListener('change', e => { const id = e.target.value; if (!id) return; getJSON(`data/replays/${id}.json`).then(w => { world = { obstacles: w.obstacles.map(o => o.slice()), goals: w.goals.map(g => g.slice()) }; $('#pg-goals').value = String(world.goals.length); reset(); }); });
+  index.forEach(w => { const o = el('option', null, `${w.id} (${plural(w.goals, 'goal')}, ${w.obstacles} obstacles)`); o.value = w.id; $('#pg-load').appendChild(o); });
+  $('#pg-load').addEventListener('change', e => {
+    const box = e.target, id = box.value; if (!id) return;
+    getJSON(`data/replays/${id}.json`).then(w => { world = { obstacles: w.obstacles.map(o => o.slice()), goals: w.goals.map(g => g.slice()) }; $('#pg-goals').value = String(world.goals.length); reset(); })
+      .catch(err => { box.value = ''; status.textContent = `World ${id} could not be loaded. Choose it again to retry.`; if (window.console) console.error(err); });
+  });
   $('#pg-run').addEventListener('click', runOnce); $('#pg-batch').addEventListener('click', runBatch); $('#pg-random').addEventListener('click', () => { $('#pg-load').value = ''; randomWorld(); });
   $('#pg-goals').addEventListener('change', e => setGoals(Number(e.target.value)));
   $('#pg-cap').addEventListener('input', e => { $('#pg-cap-out').textContent = e.target.value; reset(); });
   $('#pg-rule').addEventListener('change', reset); $('#pg-friction').addEventListener('change', reset);
 
-  const canvas = arena.c;
+  const canvas = arena.c, clamp = v => Math.max(-3.7, Math.min(3.7, v));
+  function hitAt(x, y) {
+    for (const g of world.goals) if (Math.hypot(x - g[0], y - g[1]) < .35) return g;
+    for (let i = world.obstacles.length - 1; i >= 0; i--) { const o = world.obstacles[i]; if (Math.abs(x - o[0]) <= o[2] / 2 + .05 && Math.abs(y - o[1]) <= o[3] / 2 + .05) return o; }
+    return null;
+  }
   canvas.addEventListener('pointerdown', ev => {
-    if (busy) return; const [x, y] = arena.toWorld(ev); let hit = null;
-    world.goals.forEach((g, i) => { if (!hit && Math.hypot(x - g[0], y - g[1]) < .35) hit = { item: g, dx: x - g[0], dy: y - g[1] }; });
-    if (!hit) for (let i = world.obstacles.length - 1; i >= 0 && !hit; i--) { const o = world.obstacles[i]; if (Math.abs(x - o[0]) <= o[2] / 2 + .05 && Math.abs(y - o[1]) <= o[3] / 2 + .05) hit = { item: o, dx: x - o[0], dy: y - o[1] }; }
-    if (!hit) return; drag = hit; canvas.setPointerCapture(ev.pointerId); reset(); ev.preventDefault();
+    if (busy) return; const [x, y] = arena.toWorld(ev), item = hitAt(x, y); if (!item) return;
+    drag = { item, dx: x - item[0], dy: y - item[1] }; kb = Math.max(0, items().indexOf(item));
+    if (canvas.setPointerCapture) canvas.setPointerCapture(ev.pointerId); reset(); ev.preventDefault();
   });
+  /* The page scrolls under a finger unless the touch starts on a goal or an obstacle. */
+  canvas.addEventListener('touchstart', ev => { if (busy || ev.touches.length !== 1) return; const p = arena.toWorld(ev.touches[0]); if (hitAt(p[0], p[1])) ev.preventDefault(); }, { passive: false });
   canvas.addEventListener('pointermove', ev => {
     const [x, y] = arena.toWorld(ev);
-    if (!drag) { const over = world.goals.some(g => Math.hypot(x - g[0], y - g[1]) < .35) || world.obstacles.some(o => Math.abs(x - o[0]) <= o[2] / 2 && Math.abs(y - o[1]) <= o[3] / 2); canvas.style.cursor = over ? 'grab' : 'default'; return; }
-    drag.item[0] = Math.max(-3.7, Math.min(3.7, x - drag.dx)); drag.item[1] = Math.max(-3.7, Math.min(3.7, y - drag.dy)); draw();
+    if (!drag) { canvas.style.cursor = hitAt(x, y) ? 'grab' : 'default'; return; }
+    drag.item[0] = clamp(x - drag.dx); drag.item[1] = clamp(y - drag.dy); draw();
   });
   const drop = () => { drag = null; }; canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
+  /* Keyboard: N (Shift+N backwards) picks a goal or obstacle, the arrow keys move it by 0.1 m (Shift: 0.5 m). */
+  if (!canvas.hasAttribute || !canvas.hasAttribute('tabindex')) canvas.tabIndex = 0;
+  /* The selection ring shows on keyboard focus only (not after a click or tap), and as soon as a key is used. */
+  canvas.addEventListener('focus', () => { let fv = true; try { fv = canvas.matches(':focus-visible'); } catch (e) { /* old browser: show it */ } focused = fv; draw(); });
+  canvas.addEventListener('blur', () => { focused = false; draw(); });
+  canvas.addEventListener('keydown', ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;   // leave browser shortcuts such as Alt+Left alone
+    if (busy) return; const list = items(); if (!list.length) return; kb %= list.length;
+    if (ev.key === 'n' || ev.key === 'N') { ev.preventDefault(); focused = true; kb = (kb + (ev.shiftKey ? list.length - 1 : 1)) % list.length; draw(); status.textContent = `${itemName(kb)} selected. The arrow keys move it.`; return; }
+    const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key]; if (!dir) return;
+    ev.preventDefault(); focused = true; const it = list[kb], step = ev.shiftKey ? .5 : .1;
+    it[0] = clamp(it[0] + dir[0] * step); it[1] = clamp(it[1] + dir[1] * step); reset();
+    status.textContent = `${itemName(kb)} at x ${it[0].toFixed(1)} m, y ${it[1].toFixed(1)} m.`;
+  });
   arena.onresize = draw; redraws.push(draw); reset();
   window.__playground = { runToEnd: seed => { prepare(); return runToEnd(seed); }, setWorld: w => { world = w; reset(); }, lib };
 }
 
-/* ---------- 3. regime explorer ---------- */
+/* ---------- demo 4: regime explorer ---------- */
 function regimes(data) {
   const root = $('#demo-regime'); if (!root) return;
-  const A = $('#rg-a'), B = $('#rg-b'), svg = $('#rg-chart'), tip = $('#rg-tip'), stats = $('#rg-stats'), detail = $('#rg-detail'); let budget = 2, picked = -1;
+  const A = $('#rg-a'), B = $('#rg-b'), svg = $('#rg-chart'), tip = $('#rg-tip'), stats = $('#rg-stats'), detail = $('#rg-detail'), pick = $('#rg-lib'); let budget = 2, picked = -1;
   data.regimes.forEach(r => { [A, B].forEach(s => { const o = el('option', null, r.label); o.value = r.key; s.appendChild(o); }); });
   A.value = 'ref'; B.value = 'f03';
+  if (pick) {
+    data.libraries.forEach((l, i) => { const o = el('option', null, `Library ${i + 1}`); o.value = String(i); pick.appendChild(o); });
+    pick.addEventListener('change', () => { picked = Number(pick.value); draw(); });
+  }
   const get = k => data.regimes.find(r => r.key === k), sb = r => 2 * r / (1 + r);
-  const ranks = v => { const order = v.map((x, i) => i).sort((i, j) => v[j] - v[i] || i - j), out = new Array(v.length); order.forEach((i, r) => { out[i] = r; }); return out; };
+  /* The study's rank correlation is the Pearson correlation of ordinal ranks, np.argsort(np.argsort(-x)); regimes.json
+     carries those ranks, so ties are ordered exactly as in the study. Tie-averaged ranks are shown as a check. */
+  const ordinal = v => { const order = v.map((x, i) => i).sort((i, j) => v[j] - v[i] || i - j), out = new Array(v.length); order.forEach((i, r) => { out[i] = r; }); return out; };
+  const averaged = v => { const o = v.map((x, i) => i).sort((i, j) => v[j] - v[i]), out = new Array(v.length); for (let a = 0; a < o.length;) { let b = a; while (b + 1 < o.length && v[o[b + 1]] === v[o[a]]) b++; for (let k = a; k <= b; k++) out[o[k]] = (a + b) / 2; a = b + 1; } return out; };
+  const rankOf = r => r.rank || ordinal(r.values);
   const corr = (x, y) => { const n = x.length, mx = x.reduce((a, b) => a + b) / n, my = y.reduce((a, b) => a + b) / n; let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; } return sxy / Math.sqrt(sxx * syy); };
+  /* Memory: carry the `budget` best libraries of the first condition, in the study's order. When libraries tie at the
+     cut, any of them could have been carried, so also report the best and worst outcome over the tied choices.
+     `tie`: libraries tie at the cut; `matters`: the choice among them changes the best carried pass rate. */
+  function carry(a, b) {
+    const xs = a.values, ys = b.values, ra = rankOf(a), n = xs.length, carried = [];
+    for (let i = 0; i < n; i++) if (ra[i] < budget) carried.push(i);
+    const bestB = Math.max.apply(null, ys), kept = Math.max.apply(null, carried.map(i => ys[i]));
+    const cut = Math.min.apply(null, carried.map(i => xs[i])), above = [], tied = [];
+    for (let i = 0; i < n; i++) { if (xs[i] > cut) above.push(i); else if (xs[i] === cut) tied.push(i); }
+    const free = budget - above.length, base = above.length ? Math.max.apply(null, above.map(i => ys[i])) : -Infinity, ty = tied.map(i => ys[i]).sort((p, q) => p - q);
+    const keptHi = Math.max(base, ty[ty.length - 1]), keptLo = Math.max(base, ty[free - 1]), tie = tied.length > free;
+    return { carried, bestB, kept, tie, matters: tie && keptHi.toFixed(3) !== keptLo.toFixed(3), tied, keptHi, keptLo };
+  }
   function draw() {
-    const a = get(A.value), b = get(B.value), xs = a.values, ys = b.values, top = Math.max(.2, Math.ceil(Math.max.apply(null, xs.concat(ys)) * 10 + 1e-9) / 10), step = top > .6 ? .2 : .1;
+    const a = get(A.value), b = get(B.value), same = a.key === b.key, xs = a.values, ys = b.values, top = Math.max(.2, Math.ceil(Math.max.apply(null, xs.concat(ys)) * 10 + 1e-9) / 10), step = top > .6 ? .2 : .1;
     const L = 52, R = 14, Tm = 14, Bm = 46, W = 440 - L - R, H = 440 - Tm - Bm, X = v => L + v / top * W, Y = v => Tm + H - v / top * H;
-    const order = xs.map((x, i) => i).sort((i, j) => xs[j] - xs[i] || i - j), carried = order.slice(0, budget), bestB = Math.max.apply(null, ys), kept = Math.max.apply(null, carried.map(i => ys[i]));
+    const m = carry(a, b), inCarried = i => m.carried.indexOf(i) >= 0, isTied = i => m.tie && !same && m.tied.indexOf(i) >= 0;
     svg.textContent = '';
     for (let v = 0; v <= top + 1e-9; v += step) {
       svg.appendChild(svgEl('line', { class: 'gridl', x1: X(v), x2: X(v), y1: Tm, y2: Tm + H })); svg.appendChild(svgEl('line', { class: 'gridl', x1: L, x2: L + W, y1: Y(v), y2: Y(v) }));
@@ -386,35 +504,47 @@ function regimes(data) {
     svg.appendChild(svgEl('line', { class: 'axis', x1: L, x2: L + W, y1: Tm + H, y2: Tm + H })); svg.appendChild(svgEl('line', { class: 'axis', x1: L, x2: L, y1: Tm, y2: Tm + H }));
     svg.appendChild(svgEl('line', { class: 'ref', x1: X(0), y1: Y(0), x2: X(top), y2: Y(top) }));
     const short = s => s.length > 44 ? s.slice(0, 42) + '…' : s;
-    const lx = svgEl('text', { x: L + W / 2, y: 434, 'text-anchor': 'middle' }); lx.textContent = 'Pass rate · ' + short(a.label); svg.appendChild(lx);
-    const ly = svgEl('text', { x: 14, y: Tm + H / 2, 'text-anchor': 'middle', transform: `rotate(-90 14 ${Tm + H / 2})` }); ly.textContent = 'Pass rate · ' + short(b.label); svg.appendChild(ly);
-    const drawOrder = xs.map((x, i) => i).sort((i, j) => (carried.indexOf(i) >= 0) - (carried.indexOf(j) >= 0));
+    const lx = svgEl('text', { x: L + W / 2, y: 434, 'text-anchor': 'middle' }); lx.textContent = narrow() ? 'Pass rate · remembered from' : 'Pass rate · ' + short(a.label); svg.appendChild(lx);
+    const ly = svgEl('text', { x: 14, y: Tm + H / 2, 'text-anchor': 'middle', transform: `rotate(-90 14 ${Tm + H / 2})` }); ly.textContent = narrow() ? 'Pass rate · used in' : 'Pass rate · ' + short(b.label); svg.appendChild(ly);
+    const drawOrder = xs.map((x, i) => i).sort((i, j) => (inCarried(i) || isTied(i)) - (inCarried(j) || isTied(j)));
     drawOrder.forEach(i => {
-      const c = svgEl('circle', { cx: X(xs[i]), cy: Y(ys[i]), r: 6.5, class: 'dot' + (carried.indexOf(i) >= 0 ? ' carried' : '') + (ys[i] === bestB ? ' best' : '') + (i === picked ? ' sel' : '') });
+      const c = svgEl('circle', { cx: X(xs[i]), cy: Y(ys[i]), r: narrow() ? 9 : 6.5, class: 'dot' + (inCarried(i) ? ' carried' : '') + (isTied(i) ? ' tied' : '') + (ys[i] === m.bestB ? ' best' : '') + (i === picked ? ' sel' : '') });
       c.addEventListener('mouseenter', () => { tip.style.display = 'block'; tip.textContent = `Library ${i + 1}: ${xs[i].toFixed(3)} → ${ys[i].toFixed(3)}`; const box = svg.getBoundingClientRect(), k = box.width / 440; tip.style.left = Math.min(box.width - 170, X(xs[i]) * k + 10) + 'px'; tip.style.top = Math.max(0, Y(ys[i]) * k - 34) + 'px'; });
       c.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
-      c.addEventListener('click', () => { picked = i; draw(); });
       svg.appendChild(c);
     });
-    const rho = corr(ranks(xs), ranks(ys)), ceil = a.split_half && b.split_half && a.key !== b.key ? Math.sqrt(sb(a.split_half) * sb(b.split_half)) : null;
+    /* A click or tap picks the nearest dot within about 22 CSS px, so small dots are easy to hit on a phone. */
+    svg.onclick = ev => {
+      const box = svg.getBoundingClientRect(), k = box.width / 440, px = (ev.clientX - box.left) / k, py = (ev.clientY - box.top) / k; let best = -1, dist = Infinity;
+      xs.forEach((v, i) => { const dd = Math.hypot(X(v) - px, Y(ys[i]) - py); if (dd < dist) { dist = dd; best = i; } });
+      if (dist * k <= 22) { picked = best; if (pick) pick.value = String(best); draw(); }
+    };
+    const rho = corr(rankOf(a), rankOf(b)), rhoAvg = corr(averaged(xs), averaged(ys)), ceil = a.split_half && b.split_half ? Math.sqrt(sb(a.split_half) * sb(b.split_half)) : null;
     stats.textContent = '';
     const stat = (v, k) => { const s = el('div', 'stat'); s.append(el('div', 'v', v), el('div', 'k', k)); stats.appendChild(s); };
-    stat(rho.toFixed(2), 'rank correlation between the two conditions' + (ceil ? `; noise alone would cap it near ${ceil.toFixed(2)}` : ''));
-    stat(bestB.toFixed(3), 'pass rate of the best library in the second condition');
-    stat(kept.toFixed(3), `best pass rate among the ${budget} carried over`);
-    stat((bestB - kept).toFixed(3), 'lost by relying on memory. One pass rate has a standard error of about 0.03.');
+    if (same) stat(a.split_half ? sb(a.split_half).toFixed(2) : 'n/a', a.split_half
+      ? 'noise ceiling: the rank correlation expected between two independent 120-world evaluations of this condition. Both axes show the same data here, so the dots lie on the diagonal'
+      : 'no split-half ceiling was computed for this condition. Both axes show the same data here, so the dots lie on the diagonal');
+    else stat(rho.toFixed(2), 'rank correlation between the two conditions' + (ceil ? `; noise alone would cap it near ${ceil.toFixed(2)}` : '')
+      + (rhoAvg.toFixed(2) !== rho.toFixed(2) ? `. Tied pass rates are ranked in the study's order; tie-averaged ranks give ${rhoAvg.toFixed(2)}` : ''));
+    const range = (lo, hi) => `${lo.toFixed(3)} to ${hi.toFixed(3)}`, tie = m.tie && !same, matters = m.matters && !same;
+    stat(m.bestB.toFixed(3), 'pass rate of the best library in the second condition');
+    stat(m.kept.toFixed(3), `best pass rate among the ${budget} carried over` + (matters ? `, taking tied libraries in the study's order (another order: ${range(m.keptLo, m.keptHi)})` : ''));
+    stat((m.bestB - m.kept).toFixed(3), (same ? 'lost by relying on memory: 0 by construction, since both conditions are the same' : 'lost by relying on memory')
+      + (matters ? `; ${m.tied.length} libraries tie for the last carried place (dashed rings), so another order loses ${range(m.bestB - m.keptHi, m.bestB - m.keptLo)}`
+        : tie ? `; ${m.tied.length} libraries tie for the last carried place (dashed rings), but any order gives the same loss` : ''));
     detail.textContent = '';
     if (picked >= 0) {
       detail.append(document.createTextNode(`Library ${picked + 1}: ${xs[picked].toFixed(3)} in the first condition, ${ys[picked].toFixed(3)} in the second.`)); const chips = el('div', 'chips');
       data.libraries[picked].forEach(n => chips.appendChild(el('code', null, n))); detail.appendChild(chips);
-    } else detail.textContent = 'Click a dot to see which options that library holds.';
+    } else detail.textContent = pick ? 'Click a dot or pick a library to see which options it holds.' : 'Click a dot to see which options that library holds.';
   }
   A.addEventListener('change', draw); B.addEventListener('change', draw);
   $$('[data-budget]', root).forEach(b => b.addEventListener('click', () => { budget = Number(b.dataset.budget); $$('[data-budget]', root).forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); }));
-  draw();
+  watch(narrowQ, draw); redraws.push(draw); draw();
 }
 
-/* ---------- 4. power of the handoff gate ---------- */
+/* ---------- demo 5: power of the handoff gate ---------- */
 function gate() {
   const root = $('#demo-gate'); if (!root) return;
   const nIn = $('#gt-n'), wIn = $('#gt-w'), lIn = $('#gt-l'), svg = $('#gt-chart'), stats = $('#gt-stats'), tip = $('#gt-tip'), MAX = 400, ALPHA = .05;
@@ -424,32 +554,50 @@ function gate() {
   /* Smallest number of wins among d decided worlds for which the one-sided sign test gives p <= alpha. */
   const need = [];
   for (let d = 0; d <= MAX; d++) { let w = d + 1; for (let k = 0; k <= d; k++) if (tail(d, k, .5) <= ALPHA) { w = k; break; } need.push(w); }
+  /* P(Bin(n, p) >= k), summed upward from k with the ratio of successive terms: one exp per call. */
+  const upper = (n, k, p) => {
+    if (k <= 0) return 1; if (k > n || p <= 0) return 0; if (p >= 1) return 1;
+    let term = pmf(n, k, p), s = term; const ratio = p / (1 - p);
+    for (let i = k; i < n; i++) { term *= (n - i) / (i + 1) * ratio; s += term; }
+    return Math.min(1, s);
+  };
+  /* P(the test passes) = sum over d decided worlds of P(d) * P(at least need[d] wins | d). The second factor depends only on
+     the win and loss rates, so it is tabulated once per setting; one call is then O(n) instead of O(n^2). */
+  let tKey = null, Tab = null; const n80s = {};
   function power(n, pw, pl) {
-    const q = pw + pl; if (q <= 0) return 0; const r = pw / q; let s = 0;
-    for (let d = 1; d <= n; d++) { if (need[d] > d) continue; const pd = pmf(n, d, q); if (pd < 1e-12) continue; s += pd * tail(d, need[d], r); }
+    const q = pw + pl; if (q <= 0) return 0; const r = pw / q, key = pw + ',' + pl;
+    if (key !== tKey) { tKey = key; Tab = new Float64Array(MAX + 1); for (let d = 1; d <= MAX; d++) Tab[d] = need[d] > d ? 0 : upper(d, need[d], r); }
+    if (q >= 1) return Tab[n];
+    let s = 0, pd = pmf(n, 1, q); const ratio = q / (1 - q);
+    for (let d = 1; d <= n; d++) { if (d > 1) pd *= (n - d + 1) / d * ratio; if (need[d] <= d) s += pd * Tab[d]; }
     return s;
+  }
+  function n80(pw, pl) {
+    const key = pw + ',' + pl;
+    if (!(key in n80s)) { let v = null; for (let k = 5; k <= MAX; k++) if (power(k, pw, pl) >= .8) { v = k; break; } n80s[key] = v; }
+    return n80s[key];
   }
   function draw() {
     const n = Number(nIn.value), pw = Number(wIn.value) / 100, pl = Number(lIn.value) / 100;
     $('#gt-n-out').textContent = String(n); $('#gt-w-out').textContent = wIn.value + ' %'; $('#gt-l-out').textContent = lIn.value + ' %';
-    const p = power(n, pw, pl); let n80 = null; for (let k = 5; k <= MAX; k++) if (power(k, pw, pl) >= .8) { n80 = k; break; }
+    const p = power(n, pw, pl), n8 = n80(pw, pl);
     let w0 = null; for (let k = 0; k <= n; k++) if (tail(k, k, .5) <= ALPHA) { w0 = k; break; }
     stats.textContent = ''; const stat = (v, k) => { const s = el('div', 'stat'); s.append(el('div', 'v', v), el('div', 'k', k)); stats.appendChild(s); };
-    stat(Math.round(100 * p) + ' %', 'chance that the gate passes in one round'); stat(n80 ? String(n80) : 'over ' + MAX, 'fresh worlds needed for an 80 % chance');
+    stat(Math.round(100 * p) + ' %', 'chance that one gating comparison passes in one round'); stat(n8 ? String(n8) : 'over ' + MAX, 'fresh worlds needed for an 80 % chance (one comparison)');
     stat(w0 == null ? 'none' : String(w0), 'wins needed when there are no losses'); stat((pw >= pl ? '+' : '−') + Math.abs(Math.round(100 * (pw - pl))) + ' pts', 'true difference in pass rate');
-    const L = 44, R = 14, Tm = 12, Bm = 40, W = 440 - L - R, H = 300 - Tm - Bm, X = v => L + (v - 10) / 190 * W, Y = v => Tm + H - v * H; svg.textContent = '';
+    const L = narrow() ? 56 : 44, R = 14, Tm = 12, Bm = 40, W = 440 - L - R, H = 300 - Tm - Bm, X = v => L + (v - 10) / 190 * W, Y = v => Tm + H - v * H; svg.textContent = '';
     for (let v = 0; v <= 1.001; v += .2) { svg.appendChild(svgEl('line', { class: 'gridl', x1: L, x2: L + W, y1: Y(v), y2: Y(v) })); const t = svgEl('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }); t.textContent = Math.round(100 * v) + ' %'; svg.appendChild(t); }
     [10, 50, 100, 150, 200].forEach(v => { const t = svgEl('text', { x: X(v), y: Tm + H + 16, 'text-anchor': 'middle' }); t.textContent = String(v); svg.appendChild(t); });
     svg.appendChild(svgEl('line', { class: 'axis', x1: L, x2: L + W, y1: Tm + H, y2: Tm + H })); svg.appendChild(svgEl('line', { class: 'ref', x1: L, x2: L + W, y1: Y(.8), y2: Y(.8) }));
     const lx = svgEl('text', { x: L + W / 2, y: 294, 'text-anchor': 'middle' }); lx.textContent = 'Fresh worlds per round'; svg.appendChild(lx);
-    const curve = []; let dstr = ''; for (let k = 10; k <= 200; k += 2) { const v = power(k, pw, pl); curve.push([k, v]); dstr += (dstr ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1); }
+    let dstr = ''; for (let k = 10; k <= 200; k += 2) { const v = power(k, pw, pl); dstr += (dstr ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1); }
     svg.appendChild(svgEl('path', { class: 'line', d: dstr })); svg.appendChild(svgEl('circle', { class: 'mark', cx: X(n), cy: Y(p), r: 6 }));
     svg.onmousemove = ev => { const box = svg.getBoundingClientRect(), k = box.width / 440, x = (ev.clientX - box.left) / k, v = Math.round(10 + (x - L) / W * 190); if (v < 10 || v > 200) { tip.style.display = 'none'; return; } tip.style.display = 'block'; tip.textContent = `${v} worlds: ${Math.round(100 * power(v, pw, pl))} %`; tip.style.left = Math.min(box.width - 130, X(v) * k + 10) + 'px'; tip.style.top = Math.max(0, Y(power(v, pw, pl)) * k - 34) + 'px'; };
     svg.onmouseleave = () => { tip.style.display = 'none'; };
   }
   [nIn, wIn, lIn].forEach(i => i.addEventListener('input', draw));
   $$('[data-gate]', root).forEach(b => b.addEventListener('click', () => { const v = b.dataset.gate.split(','); nIn.value = v[0]; wIn.value = v[1]; lIn.value = v[2]; draw(); }));
-  draw(); window.__gatePower = power;
+  watch(narrowQ, draw); draw(); window.__gatePower = power;
 }
 
 function fail(id, err) { const box = $(id); if (box) { box.textContent = 'This demo could not load its data.'; } if (window.console) console.error(err); }

@@ -1,0 +1,33 @@
+/* 3D replay (demo 1, robot3d.js). Linked after demos.css, which holds the shared demo styles. */
+.stage3d{aspect-ratio:4/3;background:var(--stage)}
+/* pan-y: a vertical swipe on the canvas scrolls the page on touch screens; robot3d.js sets the same inline. */
+.stage3d canvas{touch-action:pan-y;cursor:grab}
+.stage3d canvas:active{cursor:grabbing}
+.stage3d canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.stage3d .loading{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted);font-size:14.5px}
+.stage3d .loading[hidden]{display:none}
+.stage3d .r3-msg{max-width:32em;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;line-height:1.5;box-shadow:var(--shadow)}
+.stage3d .r3-msg button{margin-top:6px}
+.stage3d .r3-nojs{z-index:4;background:var(--stage)}
+
+/* Number tags above the robots: one tag per group of robots in the same pose. */
+.r3-tags{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.r3-tag{position:absolute;left:0;top:0;display:flex;gap:3px;padding:2px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);white-space:nowrap}
+.r3-tag[hidden]{display:none}
+.r3-tag.focus{border-color:var(--ink)}
+.r3-num{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:21px;height:21px;padding:0 4px;border-radius:999px;border:2.5px solid var(--muted);background:var(--surface);color:var(--ink);font:700 12px/1 "Segoe UI",system-ui,sans-serif;flex:none}
+
+/* Planner list */
+.arm3{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.arm3 input{grid-row:1/3;accent-color:var(--accent);width:16px;height:16px}
+.arm3 .meta{grid-column:2;font-size:13.5px;color:var(--muted)}
+.arm3 .sw{width:22px;height:4px;border-radius:2px;display:inline-block;flex:none}
+.demo .arm3-name{all:unset;cursor:pointer;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:6px}
+.demo .arm3-name:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.demo .arm3-name[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+
+/* Play and seek sit right under the canvas; on narrow screens the row wraps instead of squeezing the slider. */
+#demo-3d .transport{flex-wrap:wrap;row-gap:8px}
+#demo-3d .transport input[type=range]{flex:1 1 140px;min-width:0}
+
+.r3-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}

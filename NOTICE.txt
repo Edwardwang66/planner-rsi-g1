@@ -1,0 +1,25 @@
+Third-party material on this site
+
+Unitree G1 robot model
+  Files: data/robot/robot.json and data/robot/robot.bin, and the robot shown in
+  assets/robot_closeup.png, assets/arena_base.png, assets/arena_a2.png, assets/og.png
+  and Figure 1 of assets/final-report.pdf.
+  Source: assets/robots/g1-29dof_wholebody_dex1/g1_29dof_with_dex1_rev_1_0.usd in the
+  dataset unitreerobotics/unitree_sim_isaaclab_usds
+  (https://huggingface.co/datasets/unitreerobotics/unitree_sim_isaaclab_usds), the asset
+  set of https://github.com/unitreerobotics/unitree_sim_isaaclab.
+  Copyright 2025 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics").
+  Licensed under the Apache License, Version 2.0. A copy is in LICENSES/Apache-2.0.txt
+  (also at http://www.apache.org/licenses/LICENSE-2.0).
+  Changes: this is a modified copy. Meshes were read from the USD file, grouped per rigid
+  body, decimated by vertex clustering at 7.5 mm (about 52,000 of 434,000 triangles) and
+  written in a custom binary format; joint frames and axes were exported as a kinematic
+  chain. The renders were drawn from the same model by the project's own CPU renderer.
+  "Unitree" and the UNITREE wordmark visible on the model are trademarks of Unitree
+  Robotics. This site is an independent course project and is not affiliated with or
+  endorsed by Unitree Robotics or NVIDIA.
+
+three.js
+  The 3D replay loads three.js 0.160.0 (https://github.com/mrdoob/three.js) from the
+  jsDelivr CDN. three.js is Copyright 2010-2023 three.js authors and is released under
+  the MIT License. No three.js file is stored in this repository.
