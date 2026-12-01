@@ -1,0 +1,43 @@
+This repository uses two licences, plus the third-party licences listed in NOTICE.txt.
+
+1. Code: MIT License (full text below)
+   demos.js, robot3d.js, demos.css, robot3d.css, favicon.svg, and the HTML, CSS and
+   JavaScript of index.html.
+
+2. Text, figures and data: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   The prose of index.html, the figures in assets/, the report assets/final-report.pdf,
+   and the data in data/ (replays, options, regimes, motion).
+   Licence: https://creativecommons.org/licenses/by/4.0/
+   Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+   Attribution: "Edward Wang, Planner RSI on a simulated Unitree G1 (ECE 285, UC San
+   Diego, 2026), https://edwardwang66.github.io/planner-rsi-g1/".
+
+3. Not covered by 1 or 2: the Unitree G1 model in data/robot/ and the robot shown in
+   assets/robot_closeup.png, assets/arena_base.png, assets/arena_a2.png, assets/og.png
+   and Figure 1 of assets/final-report.pdf stay under the Apache License 2.0 of Unitree
+   Robotics (see NOTICE.txt and LICENSES/Apache-2.0.txt). Literature numbers quoted in
+   the figures are the cited authors' own.
+
+-------------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Edward Wang
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

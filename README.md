@@ -11,6 +11,7 @@ Static page for the planner-RSI project: https://edwardwang66.github.io/planner-
 - `data/regimes.json`: evaluator pass rates (no physics; 120 three-goal worlds x 2 draws = 240 rollouts per value, the two obstacle conditions on their own 120 worlds) of 40 random 9-of-15 option libraries under 18 of the tested conditions, with split-half reliabilities and the study's library ranks.
 - `data/robot/`: the Unitree G1 model, decimated to about 52,000 triangles, with its kinematic chain. It comes from Unitree's `unitree_sim_isaaclab_usds` dataset under the Apache License 2.0; see `NOTICE.txt`.
 - `data/motion/`: logged pelvis pose and 33 joint angles at 20 Hz (int16) for 12 attempts in four worlds, with `index.json` (runs, hold times, file sizes).
+- `LICENSE`: MIT for the code, CC BY 4.0 for text, figures and data.
 - `NOTICE.txt` and `LICENSES/Apache-2.0.txt`: the third-party notice for the Unitree model and three.js, and the Apache License text.
 
 The data files are exported from the experiment logs by three scripts kept with the experiments
@@ -19,8 +20,9 @@ The data files are exported from the experiment logs by three scripts kept with 
 The planner in demo 3 ("Drive the robot with your own option library") is a simplified one written for the page.
 It is not the controller or the evaluator behind the reported numbers, and its pass rates are not results of the study.
 
-Licence: the Unitree model in `data/robot/` and the robot renders in `assets/` are covered by the Apache License 2.0
-(see `NOTICE.txt`). A licence for the page's own text, figures, code and data has not been chosen yet.
+Licence (see `LICENSE`): the code (`demos.js`, `robot3d.js`, the CSS and the page's HTML/JS) is under the MIT License;
+the text, figures, report PDF and data are under CC BY 4.0. The Unitree model in `data/robot/` and the robot renders in
+`assets/` stay under the Apache License 2.0 (see `NOTICE.txt`).
 
 Questions and corrections: open an issue at https://github.com/Edwardwang66/planner-rsi-g1/issues .
 
